@@ -1,0 +1,4 @@
+[audit]
+chunk_frames = 262144
+clipping_threshold = 0.999
+silence_dbfs = -60.0

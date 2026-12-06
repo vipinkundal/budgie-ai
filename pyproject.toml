@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "budgie-ai"
+version = "0.1.0"
+description = "Local dataset auditing for budgerigar recordings"
+requires-python = ">=3.11"
+dependencies = ["filelock>=3.13", "numpy>=1.26", "soundfile>=0.12.1"]
+
+[project.optional-dependencies]
+test = ["pytest>=8"]
+
+[project.scripts]
+budgie-ai = "budgie_ai.cli:main"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
