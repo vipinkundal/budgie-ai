@@ -1,8 +1,14 @@
 # BudgieAI
 
-BudgieAI is a bioacoustics project for exploring recurring patterns in budgerigar recordings. The user-facing product targets Android first, with iOS planned for a later release.
+BudgieAI is a bioacoustics project for exploring recurring patterns in budgerigar recordings. The Android app lets users record their budgie, upload the recording to the BudgieAI server, and view the results. The server processes the audio and runs the model. It returns timestamped sound descriptions in English first, with more output languages planned. Linking a call to a behavior requires recordings paired with observations of that behavior.
 
-The first v0.1 milestone inventories WAV files, checks their integrity, and records results in SQLite. This Python command-line tool runs locally for dataset preparation. Mobile app development is a separate milestone.
+The first v0.1 milestone inventories WAV files, checks their integrity, and records results in SQLite. The Python command-line tools run locally for dataset preparation. The Android client and server API are planned milestones.
+
+## Model development
+
+BudgieAI trains dedicated acoustic models from scratch using its own recordings and labels. The first training target is to detect budgie calls and find recurring sound patterns. Evaluations use recordings from sessions held out of training when session information is available.
+
+To study what a call might communicate, pair the audio with synchronized video or timestamped observations of what the birds were doing before and after the call. Look for associations that repeat across sessions before turning them into user-facing descriptions. The app can render supported descriptions in English first and add localized wording later.
 
 ## Dataset audit setup on Windows
 
@@ -16,7 +22,7 @@ py -3.12 -m venv .venv
 
 ## Run an audit
 
-Point `--input` at the folder that already holds the original recordings. If you keep a local archive inside this project, use `data\raw`, which is ignored by Git along with all generated data. The scanner opens each source file in binary read mode and keeps audit output outside the archive. It walks subdirectories and recognizes `.wav` and `.wave` in any letter case. Linked directories are skipped, and linked WAV files are recorded as unsupported.
+Point `--input` at an original WAV file or the folder that holds the recordings. If you keep a local archive inside this project, use `data\raw`, which is ignored by Git along with all generated data. The scanner opens each source file in binary read mode and keeps audit output outside the archive or the selected file's parent folder. Directory scans walk subdirectories and recognize `.wav` and `.wave` in any letter case. Linked directories are skipped, and linked WAV files are recorded as unsupported.
 
 ```powershell
 .\.venv\Scripts\budgie-ai.exe audit --input 'D:\Recordings\Budgies' --config .\configs\audit.toml
@@ -24,7 +30,7 @@ Point `--input` at the folder that already holds the original recordings. If you
 
 The default output is `data\manifests\audit.sqlite`. Use `--manifest` to choose another database outside the archive. `--quiet` prints just the totals and manifest path. Per-file issues are recorded in SQLite and counted in the summary. An audit that finishes its inventory exits with `0` even if some files have issues. Operational errors exit with `1`, and an interrupted audit exits with `130`.
 
-Rerun the same command to resume. Each file is committed separately. Successful rows are reused when file size, timestamps, file identity, scanner version, decoder version, and settings match. Issue rows are retried. Use `--force` to read and hash every file again, including any whose content may have changed with its metadata preserved. After a complete walk, paths that disappeared from that input root are removed from the manifest. Each manifest supports one active audit at a time.
+Rerun the same command to resume. Each file is committed separately. Successful rows are reused when file size, timestamps, file identity, scanner version, decoder version, and settings match. Issue rows are retried. Use `--force` to read and hash every file again, including any whose content may have changed with its metadata preserved. After a complete directory walk, paths that disappeared from that input root are removed from the manifest. A single-file audit updates only the selected file's row. Each manifest supports one active audit at a time.
 
 ## Read the manifest
 
@@ -52,4 +58,30 @@ The audit measures decoded samples at the original sample rate using full-scale 
 
 Zero-amplitude peak and RMS appear as SQL `NULL` because their dBFS value is negative infinity. For a successful silent file, `silence_ratio` is `1.0`. Files with missing or non-finite audio samples are flagged as corrupt. Metrics are computed over the full recording regardless of block size, subject to floating-point rounding.
 
-Later v0.1 milestones cover Parquet export, derived audio and visual inspection, candidate event detection and extraction, and human review.
+## Detect candidate events
+
+Run the detector on a WAV that passed the audit. For example, after auditing the sample into `data\manifests\sample-audit.sqlite`:
+
+```powershell
+.\.venv\Scripts\budgie-ai.exe detect --input 'D:\Recordings\Budgies\sample.wav' --manifest .\data\manifests\sample-audit.sqlite --output .\data\annotations\sample-candidates.jsonl
+```
+
+The baseline compares spectral energy and positive spectral flux to local medians in five-second batches. It analyzes 20 ms windows every 5 ms in the available portion of 1–10 kHz and takes the strongest channel. It merges nearby detections up to a 100 ms gap, keeps candidate intervals from 30 ms to 5 s, and records 150 ms of review context when available. These are initial thresholds for development. The first JSONL row contains the source hash, detector settings, and sample rate. Subsequent rows contain pending candidates with half-open source frame offsets, timestamps, and context frame offsets.
+
+## Sample clips for review
+
+From the project directory, pass a batch index containing `audit_manifest` and `recordings`. Manifest paths and each recording's `candidate_file` path are relative to the project directory. Each recording also supplies its `recording_id`.
+
+```powershell
+.\.venv\Scripts\budgie-ai.exe sample --index .\data\annotations\sample-batch\index.json --output .\data\processed\review-batch-01
+```
+
+The command tries to sample one detector candidate per recording quarter and one randomly chosen window per half. It writes up to six two-second WAVs per recording, preserves the source timestamps and sample rates, and skips overlapping clips from a recording and exact duplicate PCM across the batch. Use `review.txt` to mark budgie calls, background sounds, mixed clips, or uncertain clips. Keep original recording sessions together when reserving audio for held-out evaluation.
+
+## Train a clip classifier
+
+```powershell
+.\.venv\Scripts\budgie-ai.exe train --review .\data\processed\review-batch-01\review.txt --output .\data\models\budgie-call-pilot-v01.json
+```
+
+The pilot fits logistic regression to spectral features using `budgie` and `background` labels. Repeat `--review` to combine batches. The trainer checks for duplicate clip audio, holds out each source WAV in turn, and reports call sensitivity and background specificity. Clip timestamps are preserved as review notes. The training target is call presence anywhere in a two-second clip.

@@ -171,3 +171,23 @@ def test_two_audits_cannot_write_the_same_manifest(tmp_path):
         with pytest.raises(Timeout):
             run_audit(raw, manifest, AuditSettings())
     assert run_audit(raw, manifest, AuditSettings()).total == 0
+
+
+def test_single_file_audit_does_not_scan_or_prune_other_paths(tmp_path):
+    raw = tmp_path / "raw"
+    raw.mkdir()
+    sample = raw / "sample.WAV"
+    earlier = raw / "earlier.wave"
+    untouched = raw / "unrelated.wav"
+    write_pcm(sample, (123,))
+    write_pcm(earlier, (456,))
+    manifest = tmp_path / "sample-audit.sqlite"
+    settings = AuditSettings()
+    run_audit(earlier, manifest, settings)
+    earlier.unlink()
+    untouched.write_bytes(b"not a WAV")
+
+    summary = run_audit(sample, manifest, settings)
+    assert (summary.total, summary.ok, summary.cached) == (1, 1, 0)
+    assert set(rows(manifest)) == {"earlier.wave", "sample.WAV"}
+    assert run_audit(sample, manifest, settings).cached == 1

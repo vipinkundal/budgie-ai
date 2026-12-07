@@ -11,7 +11,8 @@ from tempfile import TemporaryDirectory
 
 from filelock import FileLock
 
-from .audit import PROCESSING_VERSION, AuditSettings, Recording, file_signature, inspect_wav, wav_paths
+from .audit import (PROCESSING_VERSION, WAV_SUFFIXES, AuditSettings, Recording, file_signature,
+                    inspect_wav, wav_paths)
 
 APPLICATION_ID = 0x42444731  # BDG1
 SCHEMA_VERSION = 1
@@ -126,11 +127,14 @@ def cached_result(db: sqlite3.Connection, root_key: str, path: Path, source: str
     return None
 
 
-def run_audit(root: Path, manifest: Path, settings: AuditSettings, *, force: bool = False,
+def run_audit(input_path: Path, manifest: Path, settings: AuditSettings, *, force: bool = False,
               progress: Callable[[Recording, bool], None] | None = None) -> AuditSummary:
-    root = root.resolve(strict=True)
-    if not root.is_dir():
-        raise ValueError(f"Input must be a directory: {root}")
+    input_path.lstat()
+    single_file = not input_path.is_dir()
+    if single_file and input_path.suffix.lower() not in WAV_SUFFIXES:
+        raise ValueError(f"Input must be a WAV file or a directory: {input_path}")
+    root = (input_path.parent if single_file else input_path).resolve(strict=True)
+    paths = (root / input_path.name,) if single_file else wav_paths(root)
     output = checked_output(manifest, root)
     output.parent.mkdir(parents=True, exist_ok=True)
     root_key = os.path.normcase(str(root))
@@ -151,7 +155,7 @@ def run_audit(root: Path, manifest: Path, settings: AuditSettings, *, force: boo
                 raise ValueError(f"Unsupported manifest schema version: {output}")
             db.execute("CREATE TEMP TABLE seen (source_path TEXT PRIMARY KEY) WITHOUT ROWID")
             reused = 0
-            for path in wav_paths(root):
+            for path in paths:
                 source = path.relative_to(root).as_posix()
                 result = None if force else cached_result(db, root_key, path, source, settings_json)
                 was_cached = result is not None
@@ -169,8 +173,16 @@ def run_audit(root: Path, manifest: Path, settings: AuditSettings, *, force: boo
                     progress(result, was_cached)
 
             with db:
-                db.execute("DELETE FROM files WHERE input_root = ? AND source_path NOT IN "
-                           "(SELECT source_path FROM seen)", (root_key,))
+                if not single_file:
+                    db.execute("DELETE FROM files WHERE input_root = ? AND source_path NOT IN "
+                               "(SELECT source_path FROM seen)", (root_key,))
+            if single_file:
+                total, ok, duplicates = db.execute(
+                    "SELECT count(*), count(CASE status WHEN 'ok' THEN 1 END), count(duplicate_of) "
+                    "FROM recordings WHERE input_root = ? AND source_path = ?",
+                    (root_key, input_path.name),
+                ).fetchone()
+                return AuditSummary(total, ok, duplicates, reused)
             total, ok, duplicates = db.execute(
                 "SELECT count(*), count(CASE status WHEN 'ok' THEN 1 END), "
                 "count(sha256) - count(DISTINCT sha256) FROM files WHERE input_root = ?",

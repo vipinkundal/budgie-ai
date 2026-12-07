@@ -15,6 +15,7 @@ import soundfile as sf
 
 PROCESSING_VERSION = "audit-1"
 HASH_BLOCK_BYTES = 1024 * 1024
+WAV_SUFFIXES = {".wav", ".wave"}
 BIT_DEPTHS = {"PCM_U8": 8, "PCM_S8": 8, "PCM_16": 16, "PCM_24": 24,
               "PCM_32": 32, "FLOAT": 32, "DOUBLE": 64}
 
@@ -81,7 +82,7 @@ def wav_paths(root: Path) -> Iterator[Path]:
         directory = Path(folder)
         dirs[:] = sorted(name for name in dirs if not is_link(directory / name))
         for name in sorted(files):
-            if Path(name).suffix.lower() in {".wav", ".wave"}:
+            if Path(name).suffix.lower() in WAV_SUFFIXES:
                 yield directory / name
 
 
