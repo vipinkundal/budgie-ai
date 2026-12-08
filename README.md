@@ -2,7 +2,18 @@
 
 BudgieAI is a bioacoustics project for exploring recurring patterns in budgerigar recordings. In the planned Android app, users record a video of their budgie with sound, upload the clip to the BudgieAI server, and review timestamped results alongside playback. Results use English first, with more output languages planned.
 
-The first v0.1 milestone inventories WAV files, checks their integrity, and records results in SQLite. The Python command-line tools run locally for dataset preparation. The Android client and server API are planned milestones.
+The Python command-line tools run locally for dataset preparation. The first Android build records and plays back video with sound on the device. The server API and app integration are planned milestones.
+
+## Android app
+
+Open `android/` in Android Studio with JDK 17 or newer and Android SDK 36 installed. Run the `app` configuration on an Android 8.0 or newer device with a rear camera and microphone. Use the Gradle wrapper to build the debug APK from PowerShell.
+
+```powershell
+cd android
+.\gradlew.bat :app:assembleDebug :app:lintDebug
+```
+
+Allow camera and microphone access, then record a short video and stop it to review playback. Recordings stop automatically at 60 seconds. The app saves the current clip privately on the device and reopens it on launch. Use **Discard and retake** to delete it and capture another clip. Test the video and microphone with a physical phone.
 
 ## Video analysis flow
 
