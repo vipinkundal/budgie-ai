@@ -2,7 +2,7 @@
 
 import hashlib
 import json
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -13,6 +13,7 @@ import soundfile as sf
 VERSION = "spectral-logistic-1"
 BANDS_HZ = (300, 1000, 2000, 4000, 8000, 12000)
 MIN_SCALE = 1e-6
+ASSUMED_POSITIVE_WEIGHT = 0.05
 
 
 @dataclass(frozen=True)
@@ -36,42 +37,50 @@ def load_review(text: str) -> dict[str, ClipLabel]:
     return labels
 
 
-def clip_features(samples: np.ndarray, rate: int) -> np.ndarray:
+def clip_features(samples, rate: int, *, xp=np):
     """Summarize spectral shape and dynamics across a clip's channels."""
     frame, hop = round(0.020 * rate), round(0.010 * rate)
-    if len(samples) == 0 or frame < 2 or hop < 1 or not np.isfinite(samples).all():
+    if len(samples) == 0 or frame < 2 or hop < 1 or not xp.isfinite(samples).all():
         raise ValueError("Invalid audio for feature extraction")
-    samples = np.pad(samples, ((0, max(0, frame - len(samples))), (0, 0)))
-    frames = np.lib.stride_tricks.sliding_window_view(samples, frame, axis=0)[::hop]
-    hz = np.fft.rfftfreq(frame, d=1 / rate)
-    power = np.square(np.abs(np.fft.rfft(frames * np.hanning(frame)))).mean(axis=1)
+    samples = xp.pad(samples, ((0, max(0, frame - len(samples))), (0, 0)))
+    frames = xp.lib.stride_tricks.sliding_window_view(samples, frame, axis=0)[::hop]
+    hz = xp.fft.rfftfreq(frame, d=1 / rate)
+    power = xp.square(xp.abs(xp.fft.rfft(frames * xp.hanning(frame)))).mean(axis=1)
     total = power.sum(axis=1)
-    bands = np.column_stack([power[:, (hz >= low) & (hz < high)].sum(axis=1)
+    bands = xp.column_stack([power[:, (hz >= low) & (hz < high)].sum(axis=1)
                              for low, high in zip(BANDS_HZ, BANDS_HZ[1:])])
-    relative = bands / np.maximum(total[:, None], 1e-12)
-    energy = 10 * np.log10(np.maximum(total / frame ** 2, 1e-12))
-    energy_spread = np.percentile(energy, 90) - np.percentile(energy, 10)
-    return np.r_[np.percentile(relative, (50, 90), axis=0).ravel(), energy_spread]
+    relative = bands / xp.maximum(total[:, None], 1e-12)
+    energy = 10 * xp.log10(xp.maximum(total / frame ** 2, 1e-12))
+    low_energy, high_energy = xp.percentile(energy, xp.asarray([10, 90]))
+    band_percentiles = xp.percentile(relative, xp.asarray([50, 90]), axis=0)
+    return xp.concatenate((band_percentiles.ravel(), (high_energy - low_energy).reshape(1)))
 
 
-def sigmoid(scores: np.ndarray) -> np.ndarray:
-    return 1 / (1 + np.exp(-np.clip(scores, -60, 60)))
+def sigmoid(scores, *, xp=np):
+    return 1 / (1 + xp.exp(-xp.clip(scores, -60, 60)))
 
 
-def fit(features: np.ndarray, labels: np.ndarray) -> dict:
+def fit(features, labels, confidence=None, *, xp=np) -> dict:
     """Fit class-balanced L2 logistic regression from zero-initialized weights."""
-    counts = np.bincount(labels, minlength=2)
+    counts = xp.bincount(labels, minlength=2)
     if not counts.all():
         raise ValueError("Training requires both budgie and background labels")
-    mean = features.mean(axis=0)
-    scale = np.maximum(features.std(axis=0), MIN_SCALE)
+    if confidence is None:
+        mean = features.mean(axis=0)
+        scale = xp.maximum(features.std(axis=0), MIN_SCALE)
+        weight = len(labels) / (2 * counts[labels])
+    else:
+        mean = xp.average(features, axis=0, weights=confidence)
+        variance = xp.average(xp.square(features - mean), axis=0, weights=confidence)
+        scale = xp.maximum(xp.sqrt(variance), MIN_SCALE)
+        weighted_counts = xp.bincount(labels, weights=confidence, minlength=2)
+        weight = len(labels) * confidence / (2 * weighted_counts[labels])
     transformed = (features - mean) / scale
     # The intercept has its own column and is left unregularized.
-    design = np.column_stack((transformed, np.ones(len(features))))
-    weight = len(labels) / (2 * counts[labels])
-    coefficients = np.zeros(design.shape[1])
+    design = xp.column_stack((transformed, xp.ones(len(features))))
+    coefficients = xp.zeros(design.shape[1])
     for _ in range(600):
-        residual = weight * (sigmoid(design @ coefficients) - labels)
+        residual = weight * (sigmoid(design @ coefficients, xp=xp) - labels)
         gradient = design.T @ residual / len(labels)
         gradient[:-1] += 0.05 * coefficients[:-1]
         coefficients -= 0.05 * gradient
@@ -79,21 +88,54 @@ def fit(features: np.ndarray, labels: np.ndarray) -> dict:
             "weights": coefficients[:-1].tolist(), "intercept": float(coefficients[-1])}
 
 
-def score(features: np.ndarray, parameters: dict) -> np.ndarray:
-    transformed = (features - parameters["mean"]) / parameters["scale"]
-    return sigmoid(transformed @ parameters["weights"] + parameters["intercept"])
+def score(features, parameters: dict, *, xp=np):
+    transformed = (features - xp.asarray(parameters["mean"])) / xp.asarray(parameters["scale"])
+    return sigmoid(transformed @ xp.asarray(parameters["weights"]) + parameters["intercept"], xp=xp)
 
 
-def evaluate(features: np.ndarray, labels: np.ndarray, groups: np.ndarray) -> dict:
+def find_call_windows(source: Path, model_path: Path) -> Iterator[tuple[float, float]]:
+    """Yield recording-relative windows that meet the pilot's call threshold."""
+    model = json.loads(model_path.read_text(encoding="utf-8"))
+    try:
+        parameters = model["parameters"]
+        threshold = float(model["threshold"])
+        expected_features = 2 * (len(BANDS_HZ) - 1) + 1
+        if (model["model_version"] != VERSION or tuple(model["bands_hz"]) != BANDS_HZ
+                or model["clip_duration_seconds"] != 2 or not 0 < threshold < 1):
+            raise ValueError("Unsupported model settings")
+        for name in ("mean", "scale", "weights"):
+            values = np.asarray(parameters[name], dtype=float)
+            if values.shape != (expected_features,) or not np.isfinite(values).all():
+                raise ValueError(f"Invalid model parameter: {name}")
+        if any(value <= 0 for value in parameters["scale"]) or not np.isfinite(parameters["intercept"]):
+            raise ValueError("Invalid model scale or intercept")
+    except (KeyError, TypeError, ValueError) as error:
+        raise ValueError(f"Invalid budgie call model: {model_path}") from error
+
+    with sf.SoundFile(source) as audio:
+        rate = audio.samplerate
+        window = 2 * rate
+        for index, samples in enumerate(audio.blocks(blocksize=window, always_2d=True)):
+            offset = index * window
+            features = clip_features(samples, rate)
+            if score(features, parameters) >= threshold:
+                yield offset / rate, (offset + len(samples)) / rate
+
+
+def evaluate(features, labels: np.ndarray, groups: np.ndarray,
+             assumed: np.ndarray | None = None, *, xp=np) -> dict:
     predictions = []
     skipped = []
-    for group in sorted(set(groups)):
-        test = groups == group
-        train = ~test
+    reviewed = np.ones(len(labels), dtype=bool) if assumed is None else ~assumed
+    for group in sorted(set(groups[reviewed])):
+        test = (groups == group) & reviewed
+        train = groups != group
         if len(set(labels[train])) < 2:
             skipped.append(str(group))
             continue
-        scores = score(features[test], fit(features[train], labels[train]))
+        confidence = None if assumed is None else xp.where(xp.asarray(assumed[train]), ASSUMED_POSITIVE_WEIGHT, 1.0)
+        parameters = fit(features[xp.asarray(train)], xp.asarray(labels[train]), confidence, xp=xp)
+        scores = score(features[xp.asarray(test)], parameters, xp=xp)
         predictions.extend(zip(labels[test].tolist(), (scores >= 0.5).astype(int).tolist()))
     positives = sum(actual == 1 for actual, _ in predictions)
     negatives = len(predictions) - positives
@@ -109,13 +151,35 @@ def evaluate(features: np.ndarray, labels: np.ndarray, groups: np.ndarray) -> di
             "specificity": specificity, "balanced_accuracy": balanced}
 
 
-def train_review_batches(reviews: Sequence[Path], output: Path) -> dict:
+def require_cuda():
+    try:
+        import cupy
+
+        if not cupy.is_available():
+            raise RuntimeError("No CUDA device is available")
+        device = cupy.cuda.Device()
+        name = cupy.cuda.runtime.getDeviceProperties(device.id)["name"].decode()
+        # Exercise both kernel compilation and the FFT library before reading any training audio.
+        cupy.fft.rfft(cupy.arange(16, dtype=cupy.float64)).sum().item()
+    except ImportError as error:
+        raise RuntimeError("CUDA training requires CuPy. Install the train-cuda12 extra for CUDA 12.") from error
+    except Exception as error:
+        raise RuntimeError(f"CUDA training requires a working NVIDIA GPU and CUDA Toolkit. {error}") from error
+    return cupy, {"device": f"cuda:{device.id}", "name": name, "cupy_version": cupy.__version__}
+
+
+def train_review_batches(reviews: Sequence[Path], output: Path, assumed_reviews: Sequence[Path] = ()) -> dict:
     reviews = [review.resolve(strict=True) for review in reviews]
+    assumed_reviews = {review.resolve(strict=True) for review in assumed_reviews}
+    if assumed_reviews.difference(reviews):
+        raise ValueError("Each assumed review must also be included with --review")
     output = output.resolve()
     if (output.suffix.lower() != ".json" or output.exists()
             or any(output.is_relative_to(review.parent) for review in reviews)):
         raise ValueError("Choose a new .json model path outside the review batches")
+    gpu, device_info = require_cuda()
     features, targets, sources, annotations = [], [], [], []
+    assumed = []
     fingerprints = set()
     review_batches = []
     for batch_number, review in enumerate(reviews, start=1):
@@ -130,8 +194,12 @@ def train_review_batches(reviews: Sequence[Path], output: Path) -> dict:
                                "clip_manifest_sha256": hashlib.sha256(manifest_bytes).hexdigest()})
         for clip in clips:
             label = labels.get(clip["clip_id"], ClipLabel("", None))
-            annotations.append({"batch": batch_number, "clip_id": clip["clip_id"], "label": label.label,
-                                "timing_note": label.timing_note, "recording_id": clip["recording_id"]})
+            is_assumed = review in assumed_reviews and label.label == "budgie"
+            annotation = {"batch": batch_number, "clip_id": clip["clip_id"], "label": label.label,
+                          "timing_note": label.timing_note, "recording_id": clip["recording_id"]}
+            if is_assumed:
+                annotation["assumed"] = True
+            annotations.append(annotation)
             if label.label not in {"budgie", "background"}:
                 continue
             pcm, rate = sf.read(review.parent / clip["file"], dtype="int16", always_2d=True)
@@ -143,21 +211,34 @@ def train_review_batches(reviews: Sequence[Path], output: Path) -> dict:
             if fingerprint in fingerprints:
                 raise ValueError(f"Duplicate audio across reviewed clips: {clip['file']}")
             fingerprints.add(fingerprint)
-            features.append(clip_features(pcm.astype(np.float64) / 32768, rate))
+            samples = gpu.asarray(pcm, dtype=gpu.float64) / 32768
+            features.append(clip_features(samples, rate, xp=gpu))
             targets.append(int(label.label == "budgie"))
             sources.append(clip["recording_id"])
+            assumed.append(is_assumed)
     if len(set(targets)) < 2:
         raise ValueError("Training requires both budgie and background labels")
-    feature_matrix = np.asarray(features)
+    feature_matrix = gpu.stack(features)
     target_array = np.asarray(targets)
-    evaluation = evaluate(feature_matrix, target_array, np.asarray(sources))
+    source_array = np.asarray(sources)
+    assumed_array = np.asarray(assumed) if assumed_reviews else None
+    evaluation = evaluate(feature_matrix, target_array, source_array, assumed_array, xp=gpu)
+    confidence = None if assumed_array is None else gpu.where(gpu.asarray(assumed_array), ASSUMED_POSITIVE_WEIGHT, 1.0)
     model = {"model_version": VERSION, "training_target": "audible budgie call within the clip",
              "clip_duration_seconds": 2, "bands_hz": BANDS_HZ, "threshold": 0.5,
              "review_batches": review_batches,
              "training_counts": {"budgie": sum(targets), "background": len(targets) - sum(targets),
                                  "excluded": len(annotations) - len(targets), "source_recordings": len(set(sources))},
-             "evaluation": evaluation, "parameters": fit(feature_matrix, target_array),
+             "evaluation": evaluation,
+             "parameters": fit(feature_matrix, gpu.asarray(target_array), confidence, xp=gpu),
+             "training_device": device_info,
              "annotations": annotations}
+    if assumed_array is not None:
+        model["training_counts"]["assumed_budgie"] = sum(assumed)
+        model["assumed_positive_weight"] = ASSUMED_POSITIVE_WEIGHT
+        reviewed = ~assumed_array
+        model["reviewed_only_evaluation"] = evaluate(feature_matrix[gpu.asarray(reviewed)], target_array[reviewed],
+                                                    source_array[reviewed], xp=gpu)
     output.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=output.parent, prefix=".budgie-train-") as temporary:
         staged = Path(temporary) / output.name

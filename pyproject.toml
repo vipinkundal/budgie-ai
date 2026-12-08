@@ -11,6 +11,7 @@ dependencies = ["filelock>=3.13", "numpy>=1.26", "soundfile>=0.12.1"]
 
 [project.optional-dependencies]
 test = ["pytest>=8"]
+train-cuda12 = ["cupy-cuda12x>=14,<15"]
 
 [project.scripts]
 budgie-ai = "budgie_ai.cli:main"

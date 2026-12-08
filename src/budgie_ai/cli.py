@@ -12,7 +12,7 @@ from soundfile import LibsndfileError
 from .audit import AuditSettings, Recording
 from .preprocessing.detect import detect_file
 from .preprocessing.sample import sample_batch
-from .preprocessing.train import train_review_batches
+from .preprocessing.train import find_call_windows, train_review_batches
 from .storage import run_audit
 
 
@@ -42,13 +42,30 @@ def main(argv: list[str] | None = None) -> int:
     train.add_argument("--review", required=True, type=Path, action="append",
                        help="Review text file beside the clips and manifest (repeat for more batches)")
     train.add_argument("--output", required=True, type=Path, help="New JSON model file")
+    train.add_argument("--assumed-budgie-review", type=Path, action="append", default=[],
+                       help="A --review file whose budgie labels are assumed; downweight them and exclude from evaluation")
+    listen = commands.add_parser("listen", help="Find possible budgie calls in a local audio recording")
+    listen.add_argument("--input", required=True, type=Path, help="Audio file to analyze")
+    listen.add_argument("--model", required=True, type=Path, help="Trained BudgieAI JSON model")
     args = parser.parse_args(argv)
 
     try:
+        if args.command == "listen":
+            count = 0
+            for start, end in find_call_windows(args.input, args.model):
+                print(f"{start:.2f}-{end:.2f} s | Possible budgie call")
+                count += 1
+            if not count:
+                print("No likely budgie calls detected.")
+            return 0
         if args.command == "train":
-            model = train_review_batches(args.review, args.output)
+            model = train_review_batches(args.review, args.output, args.assumed_budgie_review)
+            hardware = model["training_device"]
+            print(f"Training device: {hardware['device']} ({hardware['name']})")
             print(f"Training counts: {model['training_counts']}")
             print(f"Source-recording evaluation: {model['evaluation']}")
+            if "reviewed_only_evaluation" in model:
+                print(f"Reviewed-only comparison: {model['reviewed_only_evaluation']}")
             print(f"Model: {args.output.resolve()}")
             return 0
         if args.command == "sample":
@@ -66,7 +83,7 @@ def main(argv: list[str] | None = None) -> int:
             settings = AuditSettings()
         summary = run_audit(args.input, args.manifest, settings, force=args.force,
                             progress=None if args.quiet else print_progress)
-    except (OSError, sqlite3.Error, LibsndfileError, ValueError, TypeError, Timeout) as error:
+    except (OSError, sqlite3.Error, LibsndfileError, ValueError, TypeError, RuntimeError, Timeout) as error:
         print(f"{args.command.capitalize()} failed: {error}", file=sys.stderr)
         return 1
     except KeyboardInterrupt:

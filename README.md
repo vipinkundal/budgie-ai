@@ -24,9 +24,11 @@ Allow camera and microphone access, then record a short video and stop it to rev
 
 ## Model development
 
-BudgieAI trains its acoustic and behavior models from scratch on local hardware using its own recordings and labels. GPU training uses the system GPU. Training and inference run locally on the BudgieAI machine, without hosted model APIs, third-party model weights, or existing LLMs. The Android app sends recordings only to the BudgieAI server. English results use templates populated by the model's observations and supported interpretations.
+BudgieAI trains its acoustic and behavior models from scratch on local hardware using its own recordings and labels. Model training requires the system's NVIDIA GPU. Training and inference run locally on the BudgieAI machine, without hosted model APIs, third-party model weights, or existing LLMs. The Android app sends recordings only to the BudgieAI server. English results use templates populated by the model's observations and supported interpretations.
 
 The first training target is to detect budgie calls and find recurring sound patterns. Evaluations use recordings from sessions held out of training when session information is available.
+
+The [budgerigar vocalization research notes](docs/budgerigar-vocalizations.md) cover frequency and call shape, published examples of call types, and a pilot for turning recorded sounds and visible behavior into timestamped English descriptions.
 
 To study what a call might communicate, label vocalizations and visible behaviors on the same recording timeline. Existing audio-only recordings can support call detection and sound pattern classification. Learning associations between calls and behavior requires synchronized video or timestamped observations. Look for associations that repeat across sessions before presenting them in the app.
 
@@ -100,8 +102,21 @@ The command tries to sample one detector candidate per recording quarter and one
 
 ## Train a clip classifier
 
+With an NVIDIA GPU and CUDA 12.x Toolkit, install the training dependency into the project virtual environment. The `train` command requires CUDA for feature extraction, fitting, and evaluation. It stops if CUDA is unavailable and records the GPU in the model JSON.
+
 ```powershell
+.\.venv\Scripts\python.exe -m pip install -e '.[train-cuda12]'
 .\.venv\Scripts\budgie-ai.exe train --review .\data\processed\review-batch-01\review.txt --output .\data\models\budgie-call-pilot-v01.json
 ```
 
 The pilot fits logistic regression to spectral features using `budgie` and `background` labels. Repeat `--review` to combine batches. The trainer checks for duplicate clip audio, holds out each source WAV in turn, and reports call sensitivity and background specificity. Clip timestamps are preserved as review notes. The training target is call presence anywhere in a two-second clip.
+
+If a batch uses a default `budgie` label for clips that have only been spot-checked, pass its path with both `--review` and `--assumed-budgie-review`. Each assumed positive receives 5% of a reviewed clip's weight before class balancing. Scoring uses reviewed labels and holds out the entire source recording, including any assumed positives from that source. The report also gives a reviewed-only comparison on the same scoring labels. `empty`, `mixed`, and `unsure` clips are excluded. Timing notes have no effect on training.
+
+## Listen for possible calls
+
+```powershell
+.\.venv\Scripts\budgie-ai.exe listen --input 'D:\Recordings\Budgies\sample.wav' --model .\data\models\budgie-call-pilot-reviewed-v03-cuda.json
+```
+
+The local pilot prints an English description for each window that passes the call threshold. Windows are up to two seconds long and the timestamps identify review intervals. Interpretation of call types or functions requires recordings with corresponding behavior labels and separate evaluation.
