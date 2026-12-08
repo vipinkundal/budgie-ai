@@ -1,14 +1,23 @@
 # BudgieAI
 
-BudgieAI is a bioacoustics project for exploring recurring patterns in budgerigar recordings. The Android app lets users record their budgie, upload the recording to the BudgieAI server, and view the results. The server processes the audio and runs the model. It returns timestamped sound descriptions in English first, with more output languages planned. Linking a call to a behavior requires recordings paired with observations of that behavior.
+BudgieAI is a bioacoustics project for exploring recurring patterns in budgerigar recordings. In the planned Android app, users record a video of their budgie with sound, upload the clip to the BudgieAI server, and review timestamped results alongside playback. Results use English first, with more output languages planned.
 
 The first v0.1 milestone inventories WAV files, checks their integrity, and records results in SQLite. The Python command-line tools run locally for dataset preparation. The Android client and server API are planned milestones.
 
+## Video analysis flow
+
+1. The Android app captures video and microphone audio in one clip. The original clip provides the common timeline for playback and analysis.
+2. The server analyzes the video for visible movements and behavior, such as hopping between perches or turning toward another bird. It records when each observation occurs and allows for gaps when the bird is off-screen or obscured.
+3. The server extracts the audio, preserving its timing relative to the video. It detects vocalizations and describes their sound patterns. Behavior before, during, and after a call can help interpret its possible purpose when supported by labeled examples.
+4. The app displays what the bird did, what sound it made, and any tentative interpretation together. For example, an entry could read **00:07 · Turned toward another bird · Two short chirps · Possible contact call**. If the sound is clear but its purpose is uncertain, the app can still report the sound and visible behavior. An optional playful caption should be labeled as an interpretation.
+
 ## Model development
 
-BudgieAI trains dedicated acoustic models from scratch using its own recordings and labels. The first training target is to detect budgie calls and find recurring sound patterns. Evaluations use recordings from sessions held out of training when session information is available.
+BudgieAI trains its acoustic and behavior models from scratch on local hardware using its own recordings and labels. GPU training uses the system GPU. Training and inference run locally on the BudgieAI machine, without hosted model APIs, third-party model weights, or existing LLMs. The Android app sends recordings only to the BudgieAI server. English results use templates populated by the model's observations and supported interpretations.
 
-To study what a call might communicate, pair the audio with synchronized video or timestamped observations of what the birds were doing before and after the call. Look for associations that repeat across sessions before turning them into user-facing descriptions. The app can render supported descriptions in English first and add localized wording later.
+The first training target is to detect budgie calls and find recurring sound patterns. Evaluations use recordings from sessions held out of training when session information is available.
+
+To study what a call might communicate, label vocalizations and visible behaviors on the same recording timeline. Existing audio-only recordings can support call detection and sound pattern classification. Learning associations between calls and behavior requires synchronized video or timestamped observations. Look for associations that repeat across sessions before presenting them in the app.
 
 ## Dataset audit setup on Windows
 
