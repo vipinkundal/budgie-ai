@@ -46,3 +46,9 @@ These examples illustrate how the Android results could read. Begin with the fir
 | A candidate obscured by noise or an overlapping source | **00:07 · Possible bird sound. Background noise makes it unclear.** |
 
 Begin with the existing detector and reviewed recording windows. The first decision is whether reviewers and the held-out audio agree on simple descriptions such as `short chirp` and `warble-like sequence`. That gives the app something concrete to say while we collect evidence for any interpretation of the call's function.
+
+## First comparison of existing clips
+
+On 11 December 2026, the [frequency comparison](../README.md#compare-frequency-patterns) scanned 1,096 two-second clips from nine source recordings. Of the 49 clips labeled `budgie` in the smaller review batches, 46 had a loud enough peak relative to their own background to enter the default comparison. The largest batch's default labels are available in the broader exploratory pool.
+
+`clip-027` and `clip-037` from `review-batch-01` are the strongest cross-recording example the graph found starting from a reviewed reference peaking in 2–4 kHz. Both show a bright trace descending from around 3–3.5 kHz toward 2.5–3 kHz near the peak. `clip-035` also peaks near 3.3 kHz but holds a steadier band afterward. Compare these clips by listening alongside the spectrograms before assigning a sound label. The graph measures one prominent event per clip, so it can miss quieter calls and the structure of a longer bout.

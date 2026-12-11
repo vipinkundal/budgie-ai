@@ -120,3 +120,14 @@ If a batch uses a default `budgie` label for clips that have only been spot-chec
 ```
 
 The local pilot prints an English description for each window that passes the call threshold. Windows are up to two seconds long and the timestamps identify review intervals. Interpretation of call types or functions requires recordings with corresponding behavior labels and separate evaluation.
+
+## Compare frequency patterns
+
+With the four local review batches in `data/processed`, build the offline spectrogram comparison and open it in a browser.
+
+```powershell
+.\.venv\Scripts\python.exe .\scripts\compare_clip_patterns.py
+Invoke-Item .\data\analysis\clip-patterns.html
+```
+
+Choose a reference clip and compare the bright shapes on the same time and frequency scales. The graph aligns each clip to its strongest moment in 1–8 kHz and shows up to three similar windows from other recordings. Play the clips to check what produced the matching shapes. The default comparison uses clips marked `budgie` in the smaller reviewed batches. The broader pool also includes unreviewed or default-labeled clips and background examples. Keep the report inside `data/analysis` so its local audio links work.

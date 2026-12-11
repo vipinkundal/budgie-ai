@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BudgieAI · Clip frequency patterns</title>
+  <style>
+    :root { color-scheme: light dark; font: 16px/1.5 system-ui, sans-serif; }
+    body { margin: 0 auto; max-width: 1180px; padding: 24px clamp(16px, 4vw, 50px) 42px; }
+    h1, h2, p { margin: 0; }
+    h1 { font-size: clamp(1.65rem, 4vw, 2.5rem); line-height: 1.15; }
+    h2 { font-size: 1.05rem; }
+    header { display: grid; gap: 8px; margin-bottom: 20px; }
+    .muted { color: light-dark(#495563, #acb8c7); }
+    .controls { display: flex; flex-wrap: wrap; align-items: end; gap: 12px 24px; }
+    label { display: grid; min-width: 0; gap: 4px; font-size: .9rem; }
+    select { max-width: 100%; padding: 5px; font: inherit; }
+    #explanation { margin: 16px 0; }
+    #plots { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 365px), 1fr)); gap: 20px; }
+    article { min-width: 0; padding: 12px; border: 1px solid light-dark(#cbd5e1, #465364); border-radius: 8px; }
+    article:first-child { border-color: light-dark(#126c68, #67c8bf); }
+    canvas { display: block; width: 100%; height: 208px; margin: 8px 0; }
+    audio { display: block; width: 100%; height: 38px; margin-top: 8px; }
+    small { display: block; }
+    details { margin-top: 24px; }
+    details p { margin-block: 8px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Budgie clip frequency patterns</h1>
+    <p id="inventory" class="muted"></p>
+  </header>
+  <div class="controls">
+    <label>Reference clip<select id="clip"></select></label>
+    <label>Compare with other recordings<select id="pool">
+      <option value="reviewed">Reviewed budgie clips</option>
+      <option value="all">All high-contrast clips</option>
+    </select></label>
+  </div>
+  <p id="explanation" class="muted">Brighter marks show stronger sound within each panel. Dashed lines mark 2 and 4 kHz. Zero milliseconds is the strongest moment in each clip.</p>
+  <section id="plots" aria-label="Reference and similar frequency patterns" aria-live="polite"></section>
+  <details>
+    <summary>How clips are compared</summary>
+    <p>One window per clip, centered on the strongest 1–8 kHz frame. Short-time spectra use 20 ms frames, 5 ms steps and 125 Hz bands. The display shows the 35 dB below each window's strongest bin. Gray columns show time outside the clip.</p>
+    <p>Matches use cosine similarity of the peak-aligned time–frequency grids, giving stronger marks more weight. Similarity uses times available in both clips and requires at least 205 ms of shared frame positions. Matches must come from other source recordings and have a band-energy peak at least 8 dB above the clip median. A reference inherits this same threshold for ranking. This favors prominent bursts and can miss quiet or sustained calls.</p>
+    <p>Review labels describe whole clips. Each plotted burst is a candidate for listening review. The largest batch uses default labels except for its explicit edits. These scores measure acoustic resemblance, and one recording may contain several birds or repeated sounds.</p>
+  </details>
+  <template id="panel">
+    <article>
+      <h2></h2><small class="muted"></small><canvas role="img"></canvas>
+      <small class="measurement"></small><audio controls preload="none"></audio>
+    </article>
+  </template>
+  <script type="application/json" id="data">__CLIP_DATA__</script>
+  <script>
+    const {clips, inventory} = JSON.parse(document.getElementById('data').textContent);
+    const picker = document.getElementById('clip');
+    const pool = document.getElementById('pool');
+    const plots = document.getElementById('plots');
+    const bands = 56;
+    const steps = 61;
+    const isReviewedCall = clip => clip.status === 'reviewed' && clip.label === 'budgie';
+    const usable = clips.filter(clip => clip.candidate);
+    const reviewed = usable.filter(isReviewedCall);
+    document.getElementById('inventory').textContent =
+      `${inventory.clips.toLocaleString()} clips scanned · ${inventory.sources} source recordings · ${reviewed.length} high-contrast clips labeled budgie in the review batches`;
+
+    const groups = new Map();
+    for (const [index, clip] of clips.entries()) {
+      if (!groups.has(clip.batch)) {
+        const group = document.createElement('optgroup');
+        group.label = clip.batch;
+        groups.set(clip.batch, group);
+        picker.append(group);
+      }
+      const status = clip.status === 'default' ? 'default label' : clip.label || 'unreviewed';
+      groups.get(clip.batch).append(new Option(`${clip.id} · ${status}`, index));
+    }
+
+    function loadGrid(clip) {
+      clip.values ??= Uint8Array.from(atob(clip.grid), character => character.charCodeAt(0));
+      return clip.values;
+    }
+
+    function resemblance(query, clip) {
+      const start = Math.max(query.valid[0], clip.valid[0]);
+      const stop = Math.min(query.valid[1], clip.valid[1]);
+      if (stop - start < 41) return -1;
+      const left = loadGrid(query);
+      const right = loadGrid(clip);
+      let dot = 0, normLeft = 0, normRight = 0;
+      for (let i = start * bands; i < stop * bands; i++) {
+        const a = left[i] ** 2;
+        const b = right[i] ** 2;
+        dot += a * b;
+        normLeft += a * a;
+        normRight += b * b;
+      }
+      return normLeft && normRight ? dot / Math.sqrt(normLeft * normRight) : -1;
+    }
+
+    function draw(canvas, clip) {
+      const width = canvas.clientWidth;
+      const height = canvas.clientHeight;
+      if (!width || !height) return;
+      const ratio = window.devicePixelRatio || 1;
+      canvas.width = Math.round(width * ratio);
+      canvas.height = Math.round(height * ratio);
+      const context = canvas.getContext('2d');
+      context.scale(ratio, ratio);
+      const image = document.createElement('canvas');
+      image.width = steps;
+      image.height = bands;
+      const raster = image.getContext('2d');
+      const pixels = raster.createImageData(steps, bands);
+      const values = loadGrid(clip);
+      for (let time = 0; time < steps; time++) {
+        for (let band = 0; band < bands; band++) {
+          const power = values[time * bands + band] / 255;
+          const unavailable = time < clip.valid[0] || time >= clip.valid[1];
+          const color = unavailable ? [81, 85, 93] : [
+            11 + 235 * power ** 1.7, 23 + 214 * power, 37 + 163 * power ** .65,
+          ];
+          pixels.data.set([...color, 255], ((bands - band - 1) * steps + time) * 4);
+        }
+      }
+      raster.putImageData(pixels, 0, 0);
+      const x = 44, y = 8, w = width - 56, h = height - 45;
+      context.imageSmoothingEnabled = false;
+      context.drawImage(image, x, y, w, h);
+      const textColor = getComputedStyle(document.body).color;
+      context.font = '12px system-ui';
+      context.textAlign = 'right';
+      context.textBaseline = 'middle';
+      for (const khz of [1, 2, 4, 6, 8]) {
+        const py = y + (8 - khz) * h / 7;
+        context.fillStyle = textColor;
+        context.fillText(`${khz} kHz`, x - 5, py);
+        if (khz === 2 || khz === 4) line(x, py, x + w, py, [3, 4]);
+      }
+      line(x + w / 2, y, x + w / 2, y + h, [2, 5]);
+      context.fillStyle = textColor;
+      context.textBaseline = 'top';
+      context.textAlign = 'center';
+      for (const ms of [-150, -75, 0, 75, 150]) {
+        const px = x + w * ((ms / 5 + 30.5) / 61);
+        context.fillText(ms > 0 ? `+${ms}` : String(ms), px, y + h + 4);
+      }
+      context.fillText('Time from peak (ms)', x + w / 2, y + h + 20);
+
+      function line(x1, y1, x2, y2, dash) {
+        context.strokeStyle = '#ffffff85';
+        context.setLineDash(dash);
+        context.beginPath();
+        context.moveTo(x1, y1);
+        context.lineTo(x2, y2);
+        context.stroke();
+      }
+    }
+
+    const resize = new ResizeObserver(entries => {
+      for (const {target} of entries) draw(target, target.clip);
+    });
+
+    function renderPanel(clip, heading) {
+      const panel = document.getElementById('panel').content.cloneNode(true);
+      panel.querySelector('h2').textContent = heading;
+      const label = clip.label ? `${clip.status} ${clip.label}` : clip.status;
+      panel.querySelector('small').textContent = `${clip.id} · Recording ${clip.source} · ${label}`;
+      panel.querySelector('.measurement').textContent =
+        `Peak band ${clip.frequency.toFixed(2)} kHz · ${clip.center.toFixed(2)} s into clip · ${(clip.offset + clip.center).toFixed(2)} s into recording`;
+      const canvas = panel.querySelector('canvas');
+      canvas.clip = clip;
+      canvas.setAttribute('aria-label', `Spectrogram of ${clip.id}. Frequency in kHz by milliseconds from peak.`);
+      const audio = panel.querySelector('audio');
+      audio.src = clip.audio;
+      audio.setAttribute('aria-label', `Play ${clip.id}`);
+      audio.addEventListener('loadedmetadata', () => {
+        audio.currentTime = Math.max(0, clip.center - .35);
+      }, { once: true });
+      plots.append(panel);
+      resize.observe(canvas);
+    }
+
+    function render() {
+      resize.disconnect();
+      plots.replaceChildren();
+      const query = clips[Number(picker.value)];
+      if (!query) return;
+      renderPanel(query, 'Reference clip');
+      const candidates = pool.value === 'all' ? usable : reviewed;
+      const matches = query.candidate ? candidates.filter(clip => clip.source !== query.source)
+        .map(clip => ({clip, score: resemblance(query, clip)}))
+        .filter(match => match.score > 0).sort((a, b) => b.score - a.score).slice(0, 3) : [];
+      for (const [index, {clip, score}] of matches.entries()) {
+        renderPanel(clip, `Match ${index + 1} · similarity ${score.toFixed(2)}`);
+      }
+      if (!matches.length) {
+        const message = document.createElement('p');
+        message.textContent = query.candidate ? 'No comparable window in this pool.' :
+          'This clip has no high-contrast peak for matching.';
+        plots.append(message);
+      }
+    }
+
+    // Open on a reviewed clip with a strong cross-recording match in the 2–4 kHz region.
+    let example = reviewed[0] || usable[0] || clips[0];
+    let best = 0;
+    for (const query of reviewed.filter(clip => clip.frequency >= 2 && clip.frequency <= 4)) {
+      for (const target of reviewed.filter(clip => clip.source !== query.source)) {
+        const score = resemblance(query, target);
+        if (score > best) { best = score; example = query; }
+      }
+    }
+    picker.value = clips.indexOf(example);
+    picker.addEventListener('change', render);
+    pool.addEventListener('change', render);
+    render();
+  </script>
+</body>
+</html>
