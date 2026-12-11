@@ -1,0 +1,45 @@
+batch,clip_id,verdict,reason
+review-batch-01,clip-027,match,Reference with a clear downward trace around the peak.
+review-batch-01,clip-037,match,Reference with a steep connected descent after its upper note.
+review-batch-01,clip-029,match,Descending upper trace near peak with a later lower band.
+review-batch-01,clip-041,match,Upper arc continues into a descending trace after peak.
+review-batch-01,clip-006,match,First burst contains a connected descent before the repeated notes.
+sample-review-04-1000,clip-0668,match,Connected downward trace closely matches the waveform in clip-027.
+sample-review-04-1000,clip-0584,match,Upper note bends down near the peak above a lower band.
+sample-review-04-1000,clip-0588,match,Descending upper note is visible despite surrounding calls.
+sample-review-04-1000,clip-0610,match,Upper note slopes downward into the peak.
+sample-review-04-1000,clip-0600,match,Short downward trace followed by a flatter tail.
+sample-review-04-1000,clip-0667,match,Descending upper trace can be followed through the peak.
+sample-review-04-1000,clip-0591,match,Upper note bends down before the lower band brightens.
+sample-review-03,clip-080,match,Short connected fall around peak with a separate lower band.
+sample-review-04-1000,clip-0654,match,Short fall from about 3.5 to 3.2 kHz through the peak.
+sample-review-04-1000,clip-0579,match,Upper ridge bends downward toward the peak.
+sample-review-04-1000,clip-0611,match,Upper note dips just after peak with other energy underneath.
+sample-review-04-1000,clip-0578,match,Descending peak trace closely matches the waveform in clip-029.
+sample-review-04-1000,clip-0640,match,Upper ridge slopes from about 3.7 toward 3.0 kHz.
+sample-review-04-1000,clip-0577,match,Distinct falling ridge near peak over a lower band.
+sample-review-04-1000,clip-0102,match,Upper note drops sharply into a lower trace.
+sample-review-04-1000,clip-0661,match,Short falling segment reaches the peak among other notes.
+sample-review-04-1000,clip-0607,match,Central note bends downward after a separate rising note.
+sample-review-04-1000,clip-0688,unclear,Overlap and the short remaining tail obscure a distinct descending trace.
+sample-review-04-1000,clip-0831,unclear,Overlapping arcs make the apparent drop hard to follow as one note.
+sample-review-04-1000,clip-0626,different,The prominent ridge rises before the peak and a separate lower note takes over.
+sample-review-04-1000,clip-0642,different,The central note falls and then rises into a pronounced U shape.
+sample-review-04-1000,clip-0643,different,Multiple rising and level ridges account for the apparent fall.
+sample-review-04-1000,clip-0367,different,Several mostly level bands change relative strength near the peak.
+sample-review-04-1000,clip-0849,unclear,The upper and lower traces overlap without a clear connection between them.
+sample-review-04-1000,clip-0161,different,Several alternating short notes replace one dominant descent.
+sample-review-04-1000,clip-0869,match,A quiet but distinct downward ridge continues to a flat tail.
+sample-review-04-1000,clip-0576,unclear,Short intersecting traces obscure a continuous seed-like drop.
+sample-review-04-1000,clip-0380,unclear,The falling area is broad and blends with several other traces.
+sample-review-04-1000,clip-0174,match,A steep connected fall is visible at the peak before a separate lower note.
+sample-review-04-1000,clip-0260,different,The graph switches between two sustained bands.
+sample-review-04-1000,clip-0925,unclear,A broad burst and two level ridges obscure the shape at the peak.
+sample-review-03,clip-086,different,The strongest local contour rises toward the peak.
+sample-review-04-1000,clip-0203,match,A distinct descending stroke occurs just before the strongest frame.
+sample-review-04-1000,clip-0774,different,The strongest narrow trace rises steeply through the peak.
+sample-review-04-1000,clip-0381,different,Parallel bands exchange dominance around the peak.
+sample-review-04-1000,clip-0698,different,The clear fall starts above 4 kHz and separate upper and lower bands dominate afterward.
+sample-review-04-1000,clip-0473,different,Short separated notes replace a continuous descending trace.
+sample-review-04-1000,clip-0428,different,The central notes alternate in pitch and include a pronounced rise.
+sample-review-04-1000,clip-0210,unclear,The faint upper note and stronger level lower trace cannot be linked as one sweep.

@@ -10,6 +10,8 @@ from filelock import Timeout
 from soundfile import LibsndfileError
 
 from .audit import AuditSettings, Recording
+from .contributions import DEFAULT_INBOX, serve_uploads
+from .preprocessing.contributed import prepare_contribution_review
 from .preprocessing.detect import detect_file
 from .preprocessing.sample import sample_batch
 from .preprocessing.train import find_call_windows, train_review_batches
@@ -47,9 +49,24 @@ def main(argv: list[str] | None = None) -> int:
     listen = commands.add_parser("listen", help="Find possible budgie calls in a local audio recording")
     listen.add_argument("--input", required=True, type=Path, help="Audio file to analyze")
     listen.add_argument("--model", required=True, type=Path, help="Trained BudgieAI JSON model")
+    serve = commands.add_parser("serve-uploads", help="Receive Android contributions through an HTTPS proxy")
+    serve.add_argument("--inbox", type=Path, default=DEFAULT_INBOX)
+    serve.add_argument("--port", type=int, default=8765, help="Internal HTTP port")
+    serve.add_argument("--bind", default="127.0.0.1", help="Internal listener address (defaults to loopback)")
+    review = commands.add_parser("review-contributions", help="Trim selected Android contributions for review")
+    review.add_argument("--inbox", type=Path, default=DEFAULT_INBOX)
+    review.add_argument("--selections", required=True, type=Path, help="CSV of contribution IDs and time ranges")
+    review.add_argument("--output", required=True, type=Path, help="New directory for the review batch")
     args = parser.parse_args(argv)
 
     try:
+        if args.command == "serve-uploads":
+            serve_uploads(args.inbox, args.port, args.bind)
+            return 0
+        if args.command == "review-contributions":
+            count, duplicates = prepare_contribution_review(args.inbox, args.selections, args.output)
+            print(f"Review clips: {count} | Exact duplicate clips skipped: {duplicates} | Output: {args.output.resolve()}")
+            return 0
         if args.command == "listen":
             count = 0
             for start, end in find_call_windows(args.input, args.model):

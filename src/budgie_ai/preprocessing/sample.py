@@ -15,6 +15,22 @@ from ..audit import file_signature
 CLIP_SECONDS = 2
 
 
+def review_proposals(recording: dict, rate: int, frames: int):
+    if "windows" in recording:
+        for window in recording["windows"]:
+            start = round(window["start_seconds"] * rate)
+            end = round(window["end_seconds"] * rate)
+            if not 0 <= start < end <= frames or end - start > CLIP_SECONDS * rate:
+                raise ValueError(f"Review window is outside the audio or exceeds {CLIP_SECONDS} seconds")
+            yield "manual", [(start, end, None, window["observed_behavior"])]
+        return
+
+    length = min(CLIP_SECONDS * rate, frames)
+    for method, intervals in clip_proposals(recording["events"], frames, length,
+                                            random.Random(recording["recording_id"])):
+        yield method, ((start, start + length, event, None) for start, event in intervals)
+
+
 def clip_proposals(events: list[dict], frames: int, length: int, rng: random.Random):
     for quarter in range(4):
         events_in_quarter = [event for event in events
@@ -62,26 +78,29 @@ def sample_batch(index: Path, output: Path) -> tuple[int, int]:
             signature = tuple(cached_signature)
             if file_signature(source.lstat()) != signature:
                 raise ValueError(f"Audit the changed source before sampling: {source}")
-            with Path(recording["candidate_file"]).open(encoding="utf-8") as stream:
-                metadata = json.loads(next(stream))
-                if metadata["recording_id"] != recording_id:
-                    raise ValueError(f"Candidate timestamps do not match the source: {source}")
-                events = [json.loads(line) for line in stream]
+            metadata = None
+            if "windows" not in recording:
+                with Path(recording["candidate_file"]).open(encoding="utf-8") as stream:
+                    metadata = json.loads(next(stream))
+                    if metadata["recording_id"] != recording_id:
+                        raise ValueError(f"Candidate timestamps do not match the source: {source}")
+                    recording = {**recording, "events": [json.loads(line) for line in stream]}
             used_intervals = []
             attempted_starts = set()
             with source.open("rb") as stream, sf.SoundFile(stream, mode="r") as audio:
-                if (metadata["sample_rate"], metadata["frame_count"]) != (audio.samplerate, audio.frames):
+                if metadata and (metadata["sample_rate"], metadata["frame_count"]) != (audio.samplerate, audio.frames):
                     raise ValueError(f"Candidate timestamps do not match the audio layout: {source}")
                 rate = audio.samplerate
-                length = min(CLIP_SECONDS * rate, audio.frames)
-                for method, proposals in clip_proposals(events, audio.frames, length, random.Random(recording_id)):
-                    for start, event_id in proposals:
-                        end = start + length
-                        if start in attempted_starts:
-                            continue
+                for method, proposals in review_proposals(recording, rate, audio.frames):
+                    for start, end, event_id, behavior in proposals:
                         if any(start < other_end and other_start < end for other_start, other_end in used_intervals):
+                            if method == "manual":
+                                raise ValueError(f"Selected review windows overlap for {source_path}")
                             continue
-                        attempted_starts.add(start)
+                        if (start, end) in attempted_starts:
+                            continue
+                        length = end - start
+                        attempted_starts.add((start, end))
                         audio.seek(start)
                         samples = audio.read(length, dtype="int16", always_2d=True)
                         if len(samples) != length:
@@ -95,10 +114,13 @@ def sample_batch(index: Path, output: Path) -> tuple[int, int]:
                         clip_id = f"clip-{len(clips) + 1:03d}"
                         filename = f"{clip_id}.wav"
                         sf.write(staged / filename, samples, rate, subtype="PCM_16")
-                        clips.append({"clip_id": clip_id, "file": filename, "recording_id": recording_id,
-                                      "source_path": source_path, "start_frame": start, "end_frame": end,
-                                      "sample_rate": rate, "selection": method, "event_id": event_id,
-                                      "pcm_sha256": digest, "label": None})
+                        clip = {"clip_id": clip_id, "file": filename, "recording_id": recording_id,
+                                "source_path": source_path, "start_frame": start, "end_frame": end,
+                                "sample_rate": rate, "selection": method, "event_id": event_id,
+                                "pcm_sha256": digest, "label": None}
+                        if method == "manual":
+                            clip["observed_behavior"] = behavior
+                        clips.append(clip)
                         fingerprints.add(digest)
                         used_intervals.append((start, end))
                         break

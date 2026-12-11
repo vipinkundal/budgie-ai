@@ -30,8 +30,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.lifecycleScope
 import java.io.File
 import java.util.UUID
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 internal const val MAX_CLIP_SECONDS = 60L
 
@@ -40,6 +44,7 @@ internal enum class CaptureState { Idle, Starting, Recording, Saving }
 class MainActivity : ComponentActivity() {
     private val clips by lazy { File(filesDir, "recordings") }
     private val callbackExecutor by lazy { ContextCompat.getMainExecutor(this) }
+    private val contributionPrefs by lazy { getSharedPreferences("contributions", MODE_PRIVATE) }
     private var hasPermissions by mutableStateOf(false)
     private var permissionDenied by mutableStateOf(false)
     private var clip by mutableStateOf<File?>(null)
@@ -49,6 +54,9 @@ class MainActivity : ComponentActivity() {
     private var cameraAttempt by mutableStateOf(0)
     private var state by mutableStateOf(CaptureState.Idle)
     private var elapsedMillis by mutableStateOf(0L)
+    private var uploading by mutableStateOf(false)
+    private var uploaded by mutableStateOf(false)
+    private var contributionCode by mutableStateOf("")
     private var provider: ProcessCameraProvider? = null
     private var preview: Preview? = null
     private var videoCapture: VideoCapture<Recorder>? = null
@@ -71,6 +79,7 @@ class MainActivity : ComponentActivity() {
         refreshPermissions()
         clip = clips.listFiles()?.filter { it.extension == "mp4" && it.length() > 0L }
             ?.maxByOrNull { it.lastModified() }
+        uploaded = clip?.name == contributionPrefs.getString("uploaded_clip", "")
         setContent {
             BudgieApp(
                 clip = clip,
@@ -82,6 +91,10 @@ class MainActivity : ComponentActivity() {
                 state = state,
                 elapsedMillis = elapsedMillis,
                 message = message,
+                uploadAvailable = BuildConfig.CONTRIBUTION_ORIGIN.isNotEmpty(),
+                uploading = uploading,
+                uploaded = uploaded,
+                contributionCode = contributionCode,
                 onPreview = ::connectCamera,
                 onReleasePreview = ::disconnectCamera,
                 onRequestPermissions = { requestPermissions.launch(RECORD_PERMISSIONS) },
@@ -92,6 +105,7 @@ class MainActivity : ComponentActivity() {
                 onRecord = ::startRecording,
                 onStop = ::stopRecording,
                 onDiscard = ::discardClip,
+                onUpload = ::contributeClip,
             )
         }
     }
@@ -195,6 +209,7 @@ class MainActivity : ComponentActivity() {
                 val saved = File(clips, "${UUID.randomUUID()}.mp4")
                 if (completed && containsVideoAndAudio(pending) && pending.renameTo(saved)) {
                     clip = saved
+                    uploaded = false
                 } else {
                     pending.delete()
                     message = "The video with sound couldn’t be saved. Try another recording."
@@ -219,12 +234,36 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun discardClip() {
+        if (uploading) return
         val current = clip ?: return
         if (current.delete() || !current.exists()) {
             clip = null
             message = null
+            uploaded = false
+            contributionPrefs.edit().remove("uploaded_clip").apply()
         } else {
             message = "The recording couldn’t be deleted. Try again."
+        }
+    }
+
+    private fun contributeClip(code: String) {
+        val current = clip ?: return
+        if (uploading || uploaded || BuildConfig.CONTRIBUTION_ORIGIN.isEmpty()) return
+        uploading = true
+        message = null
+        contributionCode = code
+        lifecycleScope.launch {
+            try {
+                val problem = withContext(Dispatchers.IO) { uploadContribution(current, code) }
+                if (problem == null) {
+                    uploaded = true
+                    contributionPrefs.edit().putString("uploaded_clip", current.name).apply()
+                } else {
+                    message = problem
+                }
+            } finally {
+                uploading = false
+            }
         }
     }
 

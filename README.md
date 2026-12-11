@@ -1,8 +1,8 @@
 # BudgieAI
 
-BudgieAI is a bioacoustics project for exploring recurring patterns in budgerigar recordings. In the planned Android app, users record a video of their budgie with sound, upload the clip to the BudgieAI server, and review timestamped results alongside playback. Results use English first, with more output languages planned.
+BudgieAI is a bioacoustics project for exploring recurring patterns in budgerigar recordings. The Android app records and plays back video with sound and can send clips to a configured BudgieAI contribution server. Timestamped results alongside playback are planned, starting with English.
 
-The Python command-line tools run locally for dataset preparation. The first Android build records and plays back video with sound on the device. The server API and app integration are planned milestones.
+The Python tools run on the BudgieAI machine. Reviewers select intervals from contributed videos, record visible behavior, and label the trimmed audio for training.
 
 ## Android app
 
@@ -15,7 +15,40 @@ cd android
 
 Allow camera and microphone access, then record a short video and stop it to review playback. Recordings stop automatically at 60 seconds. The app saves the current clip privately on the device and reopens it on launch. Use **Discard and retake** to delete it and capture another clip. Test the video and microphone with a physical phone.
 
-## Video analysis flow
+## Collect training recordings
+
+The pilot uses an HTTPS origin configured when building the app and a contribution code entered by the tester. Install FFmpeg with `ffmpeg` and `ffprobe` on the server's PATH and use the Python setup below. Set `BUDGIE_CONTRIBUTION_CODE` in the server process to a randomly generated URL-safe token of 24–128 characters.
+
+```powershell
+.\.venv\Scripts\budgie-ai.exe serve-uploads --inbox .\data\contributions
+```
+
+Put an HTTPS reverse proxy in front of the loopback listener at `127.0.0.1:8765`. Forward `PUT /v1/contributions/*`, including the authorization and consent headers. Configure a 128 MiB request limit and buffer requests upstream with a fixed Content-Length. Keep the inbox private to the server and reviewers.
+
+```powershell
+cd android
+.\gradlew.bat :app:assembleDebug -PbudgieContributionOrigin=https://uploads.example.com
+```
+
+Replace the example origin with the BudgieAI server's HTTPS origin. A build with no configured origin supports recording and playback. To share a clip in a configured build, tap **Contribute for training**, review the consent text, enter the pilot code, and tap **Share video**. Wait for the confirmation before discarding the local copy. If the connection drops, retry from the same clip. The server saves the original MP4 and a receipt under `data/contributions/<contribution_id>/`. The receipt keeps the consent version, upload time, size, duration, and file hash. Discarding the local copy after upload leaves the contribution on the server.
+
+## Trim and review contributions
+
+Play the original MP4 and note when the sound and visible behavior occur. In a CSV, select intervals up to two seconds long. Include examples of calls and background sounds. Use one row per interval and leave the behavior field blank when the video does not show what happened.
+
+```csv
+contribution_id,start_seconds,end_seconds,observed_behavior
+8f37602d-f11a-4213-a8b2-c1e6ad1575e3,6.1,8.1,Turned toward another bird
+8f37602d-f11a-4213-a8b2-c1e6ad1575e3,10,12,
+```
+
+```powershell
+.\.venv\Scripts\budgie-ai.exe review-contributions --selections .\data\selections.csv --output .\data\processed\contributions-01
+```
+
+The command writes WAV clips, the original contribution ID in each manifest entry's source filename, frame ranges on the video timeline, and your behavior notes. Play each WAV and fill in `review.txt` before running [the CUDA trainer](#train-a-clip-classifier). It learns whether a clip contains an audible budgie call. To see the resulting English descriptions on a new audio recording, use [the local listener](#listen-for-possible-calls).
+
+## Planned video analysis flow
 
 1. The Android app captures video and microphone audio in one clip. The original clip provides the common timeline for playback and analysis.
 2. The server analyzes the video for visible movements and behavior, such as hopping between perches or turning toward another bird. It records when each observation occurs and allows for gaps when the bird is off-screen or obscured.
@@ -30,7 +63,7 @@ The first training target is to detect budgie calls and find recurring sound pat
 
 The [budgerigar vocalization research notes](docs/budgerigar-vocalizations.md) cover frequency and call shape, published examples of call types, and a pilot for turning recorded sounds and visible behavior into timestamped English descriptions.
 
-To study what a call might communicate, label vocalizations and visible behaviors on the same recording timeline. Existing audio-only recordings can support call detection and sound pattern classification. Learning associations between calls and behavior requires synchronized video or timestamped observations. Look for associations that repeat across sessions before presenting them in the app.
+To study what a call might communicate, label vocalizations and visible behaviors on the same recording timeline. Compare how pitch changes over time, the length of the sound, and the rhythm of repeated calls. Existing audio-only recordings can support call detection and sound pattern classification. Learning associations between calls and behavior requires synchronized video or timestamped observations. Evaluate whether associations repeat in held-out birds and recording sessions before presenting them in the app.
 
 ## Dataset audit setup on Windows
 
@@ -130,6 +163,6 @@ With the four local review batches in `data/processed`, build the offline spectr
 Invoke-Item .\data\analysis\clip-patterns.html
 ```
 
-Select a row in the frequency-count chart to browse the clips behind it. The counts use one strongest window per clip. Switch **Count clips** to **Reviewed budgie clips** to see just the clips with reviewed positive labels. The downward-sweep group starts with `clip-027` and `clip-037` and lists other reviewed examples before default-labeled candidates.
+Select a row in the frequency-count chart to browse the clips behind it. The counts use one sound window per clip. Switch **Count clips** to **Reviewed budgie clips** to see the clips carrying reviewed positive labels. The chart includes the original downward sweep and three narrower groups based on the shape of the spectrogram near the peak. The [video review](docs/budgerigar-vocalizations.md#video-check-of-three-additional-patterns) records which actions were visible in examples from different recordings.
 
-The spectrograms align each clip to its strongest moment in 1–8 kHz and show up to three similar windows from other recordings. By default, the comparison uses reviewed budgie clips in the reference clip's pattern group. Play the clips to check what produced the matching shapes. Keep the report inside `data/analysis` so its local audio links work.
+Each card shows the full clip with the comparison window highlighted. Use **Play highlighted window** to hear the roughly 0.3-second excerpt the graph compares, or **Play full clip** to hear it in context. The graph centers the highlight on the reviewed sound when one is available and otherwise uses the strongest moment in 1–8 kHz. It shows up to three sufficiently similar windows from other recordings. Keep the report inside `data/analysis` so its local audio links work.

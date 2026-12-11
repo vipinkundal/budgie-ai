@@ -15,24 +15,38 @@
     .controls { display: flex; flex-wrap: wrap; align-items: end; gap: 12px 24px; }
     label { display: grid; min-width: 0; gap: 4px; font-size: .9rem; }
     select { max-width: 100%; padding: 5px; font: inherit; }
-    #explanation { margin: 16px 0; }
-    .patterns { display: grid; gap: 10px; margin-bottom: 24px; }
-    .patterns header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 0; }
-    #pattern-counts { display: grid; gap: 4px; }
-    .pattern-row { display: grid; grid-template-columns: minmax(0, 13rem) minmax(32px, 1fr) 7ch; gap: 8px; align-items: center; text-align: left; font: inherit; color: inherit; background: none; border: 1px solid transparent; border-radius: 5px; padding: 4px 8px; }
-    .pattern-row[aria-pressed="true"] { border-color: light-dark(#126c68, #67c8bf); font-weight: 600; }
-    .pattern-row:hover { background: light-dark(#eef4f4, #243136); }
-    .count-track { display: block; height: 9px; background: light-dark(#e4ebed, #303b45); }
+    .patterns { display: grid; gap: 10px; margin-bottom: 20px; padding: 14px; background: light-dark(#eaf1f6, #17242f); border: 1px solid light-dark(#cbd9e4, #344653); border-radius: 9px; }
+    #pattern-counts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+    .pattern-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: 1fr 4px; column-gap: 8px; row-gap: 4px; align-items: center; text-align: left; font: inherit; font-size: .875rem; line-height: 1.25; color: inherit; background: light-dark(#f9fbfd, #22313d); border: 1px solid transparent; border-radius: 5px; padding: 6px 9px; }
+    .pattern-row:hover { background: light-dark(#dbe9ee, #2a3c49); }
+    .pattern-row[aria-pressed="true"] { background: light-dark(#d5ecea, #244245); border-color: light-dark(#126c68, #67c8bf); font-weight: 600; }
+    .count-track { grid-column: 1 / -1; display: block; height: 4px; overflow: hidden; border-radius: 2px; background: light-dark(#dce6ed, #384a58); }
     .count-bar { display: block; height: 100%; background: light-dark(#377b78, #74beb9); }
     .count { text-align: right; font-variant-numeric: tabular-nums; }
-    .pattern-members { display: flex; align-items: end; gap: 8px 16px; flex-wrap: wrap; }
+    .pattern-members { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: 8px 12px; }
+    #pattern-summary { font-size: .875rem; align-self: center; }
+    @media (max-width: 760px) {
+      #pattern-counts, .pattern-members { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      #pattern-summary { grid-column: 1 / -1; }
+    }
+    @media (max-width: 390px) {
+      .pattern-members { grid-template-columns: minmax(0, 1fr); }
+    }
+    .comparison { display: grid; gap: 12px; padding: 14px; border: 1px solid light-dark(#ddcdd9, #504052); border-radius: 9px; background: light-dark(#f5edf2, #28212b); }
     #plots { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 365px), 1fr)); gap: 20px; }
-    article { min-width: 0; padding: 12px; border: 1px solid light-dark(#cbd5e1, #465364); border-radius: 8px; }
-    article:first-child { border-color: light-dark(#126c68, #67c8bf); }
+    #plots article { min-width: 0; padding: 12px; border: 1px solid light-dark(#ded1dc, #594b5e); border-radius: 8px; background: light-dark(#fdf9fc, #332937); }
+    #plots article:first-child { border-color: light-dark(#3b8179, #62b4a9); background: light-dark(#edf7f4, #223237); }
+    .match-status { align-self: start; display: grid; gap: 4px; padding: 12px; border: 1px dashed light-dark(#ccb7c8, #635166); border-radius: 8px; }
     canvas { display: block; width: 100%; height: 208px; margin: 8px 0; }
+    .timeline { position: relative; }
+    .timeline canvas { height: 128px; margin: 0; }
+    .plot-label { margin-top: 8px; font-weight: 600; }
+    .playhead { position: absolute; top: 8px; bottom: 37px; width: 1px; background: #fff; box-shadow: 0 0 2px #000; pointer-events: none; }
+    .play-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .play-buttons button { font: inherit; font-size: .875rem; padding: 4px 8px; }
     audio { display: block; width: 100%; height: 38px; margin-top: 8px; }
     small { display: block; }
-    details { margin-top: 24px; }
+    details { padding-top: 8px; border-top: 1px solid light-dark(#ddcdd9, #504052); }
     details p { margin-block: 8px; }
   </style>
 </head>
@@ -42,40 +56,53 @@
     <p id="inventory" class="muted"></p>
   </header>
   <section class="patterns" aria-labelledby="pattern-heading">
-    <header>
-      <h2 id="pattern-heading">How often each pattern appears</h2>
+    <h2 id="pattern-heading">How often each pattern appears</h2>
+    <div id="pattern-counts" role="group" aria-label="Clips per pattern"></div>
+    <div class="pattern-members">
+      <label>Open a clip in this group<select id="pattern-clips"></select></label>
       <label>Count clips<select id="count-pool">
         <option value="all">All analyzed clips</option>
         <option value="reviewed">Reviewed budgie clips</option>
       </select></label>
-    </header>
-    <div id="pattern-counts" role="group" aria-label="Clips per pattern"></div>
-    <div class="pattern-members">
-      <label>Open a clip in this group<select id="pattern-clips"></select></label>
       <p id="pattern-summary" class="muted" aria-live="polite"></p>
     </div>
   </section>
-  <div class="controls">
-    <label>Reference clip<select id="clip"></select></label>
-    <label>Compare with other recordings<select id="pool">
-      <option value="pattern">Reviewed budgie clips in this pattern</option>
-      <option value="reviewed">Reviewed budgie clips</option>
-      <option value="all">All high-contrast clips</option>
-    </select></label>
-  </div>
-  <p id="explanation" class="muted">Brighter marks show stronger sound within each panel. Dashed lines mark 2 and 4 kHz. Zero milliseconds is the strongest moment in each clip.</p>
-  <section id="plots" aria-label="Reference and similar frequency patterns" aria-live="polite"></section>
-  <details>
-    <summary>How clips are compared</summary>
-    <p>One window per clip, centered on the strongest 1–8 kHz frame. Short-time spectra use 20 ms frames, 5 ms steps and 125 Hz bands. The display shows the 35 dB below each window's strongest bin. Gray columns show time outside the clip.</p>
-    <p>Matches use cosine similarity of the peak-aligned time–frequency grids, giving stronger marks more weight. Similarity uses times available in both clips and requires at least 205 ms of shared frame positions. Matches must come from other source recordings and have a band-energy peak at least 8 dB above the clip median. A reference inherits this same threshold for ranking. This favors prominent bursts and can miss quiet or sustained calls.</p>
+  <section class="comparison" aria-labelledby="comparison-heading">
+    <h2 id="comparison-heading">Compare clips</h2>
+    <div class="controls">
+      <label>Reference clip<select id="clip"></select></label>
+      <label>Compare with other recordings<select id="pool">
+        <option value="pattern">Reviewed budgie clips in this pattern</option>
+        <option value="all-pattern">All clips in this pattern</option>
+        <option value="reviewed">Reviewed budgie clips</option>
+        <option value="all">All high-contrast clips</option>
+      </select></label>
+    </div>
+    <p id="explanation" class="muted">Time runs left to right and frequency runs bottom to top. The highlight shows which part of the full clip is enlarged. Brightness is relative within each view. Use <strong>Play highlighted window</strong> to hear the part being compared.</p>
+    <section id="plots" aria-label="Reference and similar frequency patterns" aria-live="polite"></section>
+    <details>
+      <summary>How clips are compared</summary>
+    <p>One window per clip, centered on the reviewed sound when available, or on the strongest 1–8 kHz frame by default. Short-time spectra use 20 ms frames, 5 ms steps and 125 Hz bands. The display shows the 35 dB below each window's strongest bin. Gray columns mark positions without a full analysis frame, including the very edges of the clip.</p>
+    <p>Matches compare the short, aligned excerpts with cosine similarity of their spectrograms. The graph shows a match only if it scores at least 0.62, has at least 205 ms of shared frame positions, and comes from another recording. Both excerpts must have a band-energy peak at least 8 dB above their own clip median. Listening to the whole clips may reveal different sounds outside the excerpts.</p>
     <p>Review labels describe whole clips. Each plotted burst is a candidate for listening review. The largest batch uses default labels except for its explicit edits. These scores measure acoustic resemblance, and one recording may contain several birds or repeated sounds.</p>
-    <p>The counts assign one strongest window per clip. They describe this clip collection. A seed-like sweep falls by at least 0.30 kHz just after peak, starts near 3–4 kHz, ends at about 3.2 kHz or lower, and reaches 0.62 similarity to either clip-027 or clip-037 over the central window. Other clear 2–4.5 kHz contours are grouped by early-to-late direction or by whether their frequency stays in a narrow band. A seed score uses a shorter window than the match panel score.</p>
-  </details>
+    <p>Each clip contributes one sound window. The automatic contour labels require the strongest band and its neighbors to account for at least 30% of the plotted energy in both the earlier and later parts. When energy is too spread out, the graph leaves the contour unlabeled. This screen still needs spectrogram and listening review, since several narrow notes can overlap. “Reviewed budgie” refers to the clip's audio label and does not validate the shape.</p>
+    <p>A seed-like sweep falls by at least 0.30 kHz just after peak, starts near 3–4 kHz, ends at about 3.2 kHz or lower, and reaches 0.62 similarity to either clip-027 or clip-037 over the central window. Other clear 2–4.5 kHz contours are grouped by early-to-late direction or by whether their frequency stays in a narrow band. A seed score uses a shorter window than the match panel score.</p>
+    <p>The three named acoustic subgroups use two reviewed reference clips from different recordings. A clip must share their contour family and score at least 0.62 against both references over −40 to +85 ms. Their counts come out of the broader contour groups. The video review of these examples checks for observable actions separately.</p>
+    <p>The downward-sweep audit checked the peak and surrounding audio in each candidate for a connected descending trace. Different shapes and ambiguous clips appear outside the sweep group. A sweep review checks acoustic shape, while a reviewed budgie label is the existing annotation for the whole clip.</p>
+    <p>The unclear-group audit searched the full clips for recognizable shapes. For a verified match, the spectrogram opens at the reviewed sound, even if another sound in the clip is louder.</p>
+    <p>The rising-contour audit kept clips with a connected upward trace. When a different sound shape was clearer, the graph shows the reviewed group and the reason for the change.</p>
+    </details>
+  </section>
   <template id="panel">
     <article>
-      <h2></h2><small class="muted"></small><canvas role="img"></canvas>
+      <h2></h2><small class="muted"></small>
+      <p class="plot-label">Full clip</p>
+      <div class="timeline"><canvas data-view="full" role="img"></canvas><span class="playhead" aria-hidden="true" hidden></span></div>
+      <p class="plot-label zoom-label"></p>
+      <canvas data-view="detail" role="img"></canvas>
+      <div class="play-buttons"><button type="button" class="play-full">Play full clip</button><button type="button" class="play-window">Play highlighted window</button></div>
       <small class="measurement"></small><audio controls preload="none"></audio>
+      <small class="playback-status" role="status"></small>
     </article>
   </template>
   <script type="application/json" id="data">__CLIP_DATA__</script>
@@ -90,9 +117,14 @@
     const patternSummary = document.getElementById('pattern-summary');
     const bands = 56;
     const steps = 61;
+    const minimumSimilarity = 0.62;
+    const plotLeft = 44;
+    const plotInsets = 64;
     const isReviewedCall = clip => clip.status === 'reviewed' && clip.label === 'budgie';
     const usable = clips.filter(clip => clip.candidate);
     const reviewed = usable.filter(isReviewedCall);
+    const isReference = clip => clip.seed || clip.motif_reference;
+    const referenceScore = clip => clip.seed_score ?? clip.motif_score;
     document.getElementById('inventory').textContent =
       `${inventory.clips.toLocaleString()} clips scanned · ${inventory.sources} source recordings · ${reviewed.length} high-contrast clips labeled budgie in the review batches`;
 
@@ -112,9 +144,10 @@
     clips.forEach((clip, index) => membership.get(clip.pattern).push({clip, index}));
     for (const members of membership.values()) {
       members.sort((a, b) =>
-        Number(Boolean(b.clip.seed)) - Number(Boolean(a.clip.seed)) ||
+        Number(Boolean(a.clip.video_note)) - Number(Boolean(b.clip.video_note)) ||
+        Number(Boolean(isReference(b.clip))) - Number(Boolean(isReference(a.clip))) ||
         Number(isReviewedCall(b.clip)) - Number(isReviewedCall(a.clip)) ||
-        (b.clip.seed_score ?? 0) - (a.clip.seed_score ?? 0));
+        (referenceScore(b.clip) ?? 0) - (referenceScore(a.clip) ?? 0));
     }
     let selectedPattern = 'seed-sweep';
 
@@ -143,7 +176,7 @@
         bar.className = 'count-bar';
         bar.style.width = `${100 * members.length / largest}%`;
         track.append(bar);
-        row.append(name, track, count);
+        row.append(name, count, track);
         row.addEventListener('click', () => {
           selectedPattern = key;
           if (members.length) picker.value = members[0].index;
@@ -158,9 +191,10 @@
       patternClips.replaceChildren();
       if (!members.length) patternClips.add(new Option('No clips in this group'));
       for (const {clip, index} of members) {
-        const status = clip.seed ? 'seed' : isReviewedCall(clip) ? 'reviewed budgie' :
+        const status = isReference(clip) ? 'reference' : isReviewedCall(clip) ? 'reviewed budgie' :
           clip.status === 'default' ? 'default label' : clip.label || 'unreviewed';
-        const score = clip.seed_score === undefined || clip.seed ? '' : ` · ${clip.seed_score.toFixed(2)}`;
+        const similarity = referenceScore(clip);
+        const score = similarity === undefined || isReference(clip) ? '' : ` · ${similarity.toFixed(2)}`;
         patternClips.add(new Option(`${clip.id} · ${status}${score}`, index));
       }
       patternClips.disabled = !members.length;
@@ -172,12 +206,27 @@
       }
       const sourceCount = new Set(members.map(({clip}) => clip.source)).size;
       const reviewedCount = members.filter(({clip}) => isReviewedCall(clip)).length;
-      patternSummary.textContent = `${members.length} clips across ${sourceCount} recordings · ${reviewedCount} reviewed budgie labels`;
+      const sweepMatches = members.filter(({clip}) => clip.sweep_review?.verdict === 'match' ||
+        clip.pattern_review?.pattern === 'seed-sweep').length;
+      let reviewSummary = `${reviewedCount} reviewed budgie labels`;
+      if (selectedPattern === 'seed-sweep') {
+        reviewSummary = `${sweepMatches} matched in spectrogram review`;
+      } else if (selectedPattern === 'rising') {
+        const risingMatches = members.filter(({clip}) => clip.pattern_review?.pattern === 'rising').length;
+        reviewSummary = `${risingMatches} matched in spectrogram review`;
+      }
+      patternSummary.textContent = `${members.length} clips across ${sourceCount} recordings · ${reviewSummary}`;
     }
 
-    function loadGrid(clip) {
-      clip.values ??= Uint8Array.from(atob(clip.grid), character => character.charCodeAt(0));
-      return clip.values;
+    function loadGrid(clip, overview = false) {
+      const key = overview ? 'overview_grid' : 'grid';
+      clip.decoded ??= {};
+      clip.decoded[key] ??= Uint8Array.from(atob(clip[key]), character => character.charCodeAt(0));
+      return clip.decoded[key];
+    }
+
+    function soundWindow(clip) {
+      return [Math.max(0, clip.center - clip.half_span), Math.min(clip.duration, clip.center + clip.half_span)];
     }
 
     function resemblance(query, clip) {
@@ -206,45 +255,59 @@
       canvas.height = Math.round(height * ratio);
       const context = canvas.getContext('2d');
       context.scale(ratio, ratio);
+      const overview = canvas.dataset.view === 'full';
+      const columns = overview ? clip.overview_steps : steps;
       const image = document.createElement('canvas');
-      image.width = steps;
+      image.width = columns;
       image.height = bands;
       const raster = image.getContext('2d');
-      const pixels = raster.createImageData(steps, bands);
-      const values = loadGrid(clip);
-      for (let time = 0; time < steps; time++) {
+      const pixels = raster.createImageData(columns, bands);
+      const values = loadGrid(clip, overview);
+      for (let time = 0; time < columns; time++) {
         for (let band = 0; band < bands; band++) {
           const power = values[time * bands + band] / 255;
-          const unavailable = time < clip.valid[0] || time >= clip.valid[1];
+          const unavailable = !overview && (time < clip.valid[0] || time >= clip.valid[1]);
           const color = unavailable ? [81, 85, 93] : [
             11 + 235 * power ** 1.7, 23 + 214 * power, 37 + 163 * power ** .65,
           ];
-          pixels.data.set([...color, 255], ((bands - band - 1) * steps + time) * 4);
+          pixels.data.set([...color, 255], ((bands - band - 1) * columns + time) * 4);
         }
       }
       raster.putImageData(pixels, 0, 0);
-      const x = 44, y = 8, w = width - 56, h = height - 45;
+      const x = plotLeft, y = 8, w = width - plotInsets, h = height - 45;
       context.imageSmoothingEnabled = false;
       context.drawImage(image, x, y, w, h);
       const textColor = getComputedStyle(document.body).color;
       context.font = '12px system-ui';
       context.textAlign = 'right';
       context.textBaseline = 'middle';
-      for (const khz of [1, 2, 4, 6, 8]) {
+      for (const khz of overview ? [1, 4, 8] : [1, 2, 4, 6, 8]) {
         const py = y + (8 - khz) * h / 7;
         context.fillStyle = textColor;
         context.fillText(`${khz} kHz`, x - 5, py);
-        if (khz === 2 || khz === 4) line(x, py, x + w, py, [3, 4]);
+        if (!overview && (khz === 2 || khz === 4)) line(x, py, x + w, py, [3, 4]);
       }
-      line(x + w / 2, y, x + w / 2, y + h, [2, 5]);
+      if (overview) {
+        const [from, to] = soundWindow(clip);
+        const start = x + from / clip.duration * w;
+        const span = (to - from) / clip.duration * w;
+        context.fillStyle = '#67c8bf40';
+        context.fillRect(start, y, span, h);
+        context.strokeStyle = '#87e3d8';
+        context.strokeRect(start, y, span, h);
+      } else {
+        line(x + w / 2, y, x + w / 2, y + h, [2, 5]);
+      }
       context.fillStyle = textColor;
       context.textBaseline = 'top';
       context.textAlign = 'center';
-      for (const ms of [-150, -75, 0, 75, 150]) {
-        const px = x + w * ((ms / 5 + 30.5) / 61);
-        context.fillText(ms > 0 ? `+${ms}` : String(ms), px, y + h + 4);
+      for (const fraction of [0, .25, .5, .75, 1]) {
+        const ms = Math.round((fraction - .5) * 2 * clip.half_span * 1000 / 5) * 5;
+        const label = overview ? (fraction * clip.duration).toFixed(2) : (ms > 0 ? `+${ms}` : String(ms));
+        const position = overview ? fraction : .5 + ms / (2000 * clip.half_span);
+        context.fillText(label, x + w * position, y + h + 4);
       }
-      context.fillText('Time from peak (ms)', x + w / 2, y + h + 20);
+      context.fillText(overview ? 'Time in clip (s)' : 'Time from sound center (ms)', x + w / 2, y + h + 20);
 
       function line(x1, y1, x2, y2, dash) {
         context.strokeStyle = '#ffffff85';
@@ -260,49 +323,129 @@
       for (const {target} of entries) draw(target, target.clip);
     });
 
+    function setUpPlayback(panel, clip) {
+      const audio = panel.querySelector('audio');
+      const playhead = panel.querySelector('.playhead');
+      const panelStatus = panel.querySelector('.playback-status');
+      const [from, to] = soundWindow(clip);
+      let stopAt = null;
+      let animation = 0;
+      audio.src = clip.audio;
+      audio.setAttribute('aria-label', `Play ${clip.id}`);
+
+      function update() {
+        if (!audio.isConnected) return;
+        if (stopAt !== null && audio.currentTime >= stopAt) {
+          audio.pause();
+          audio.currentTime = stopAt;
+          stopAt = null;
+        }
+        const fraction = Math.min(1, audio.currentTime / clip.duration);
+        playhead.hidden = false;
+        playhead.style.left = `calc(${fraction * 100}% + ${plotLeft - plotInsets * fraction}px)`;
+      }
+
+      function follow() {
+        update();
+        if (audio.isConnected && !audio.paused) animation = requestAnimationFrame(follow);
+      }
+
+      audio.addEventListener('timeupdate', update);
+      audio.addEventListener('play', () => {
+        for (const other of plots.querySelectorAll('audio')) {
+          if (other !== audio) other.pause();
+        }
+        cancelAnimationFrame(animation);
+        follow();
+      });
+      audio.addEventListener('pause', () => cancelAnimationFrame(animation));
+
+      function play(start, end) {
+        stopAt = end;
+        audio.currentTime = start;
+        panelStatus.textContent = '';
+        audio.play().catch(() => {
+          panelStatus.textContent = 'Playback could not start. Try the audio controls below.';
+        });
+      }
+      panel.querySelector('.play-full').addEventListener('click', () => play(0, null));
+      panel.querySelector('.play-window').addEventListener('click', () => play(from, to));
+    }
+
     function renderPanel(clip, heading) {
       const panel = document.getElementById('panel').content.cloneNode(true);
+      const card = panel.querySelector('article');
       panel.querySelector('h2').textContent = heading;
       const label = clip.label ? `${clip.status} ${clip.label}` : clip.status;
       panel.querySelector('small').textContent = `${clip.id} · Recording ${clip.source} · ${label}`;
+      const frequencyLabel = clip.pattern_review ? 'Strongest band at center' : 'Peak band';
       panel.querySelector('.measurement').textContent =
-        `Peak band ${clip.frequency.toFixed(2)} kHz · ${clip.center.toFixed(2)} s into clip · ${(clip.offset + clip.center).toFixed(2)} s into recording`;
-      if (clip.contour) {
+        `${frequencyLabel} ${clip.frequency.toFixed(2)} kHz · ${clip.center.toFixed(2)} s into clip · ${(clip.offset + clip.center).toFixed(2)} s into recording`;
+      if (clip.pattern_review) {
+        panel.querySelector('.measurement').append(document.createElement('br'),
+          `${patterns[clip.pattern]} · spectrogram review`);
+      } else if (clip.contour) {
         panel.querySelector('.measurement').append(document.createElement('br'),
           `${patterns[clip.pattern]} · ${clip.contour[0].toFixed(2)} → ${clip.contour[1].toFixed(2)} kHz near peak`);
       }
-      const canvas = panel.querySelector('canvas');
-      canvas.clip = clip;
-      canvas.setAttribute('aria-label', `Spectrogram of ${clip.id}. Frequency in kHz by milliseconds from peak.`);
-      const audio = panel.querySelector('audio');
-      audio.src = clip.audio;
-      audio.setAttribute('aria-label', `Play ${clip.id}`);
-      audio.addEventListener('loadedmetadata', () => {
-        audio.currentTime = Math.max(0, clip.center - .35);
-      }, { once: true });
+      if (clip.pattern === 'broadband') {
+        panel.querySelector('.measurement').append(document.createElement('br'),
+          'Broadband or overlapping sound. The strongest frequency alone gives no reliable contour.');
+      }
+      if (clip.video_note) {
+        panel.querySelector('.measurement').append(document.createElement('br'), clip.video_note);
+      }
+      if (clip.sweep_review) {
+        panel.querySelector('.measurement').append(document.createElement('br'), clip.sweep_review.reason);
+      }
+      if (clip.pattern_review) {
+        panel.querySelector('.measurement').append(document.createElement('br'), clip.pattern_review.reason);
+      }
+      const [from, to] = soundWindow(clip);
+      card.querySelector('.zoom-label').textContent = `Highlighted window · ${from.toFixed(3)}–${to.toFixed(3)} s`;
+      setUpPlayback(card, clip);
       plots.append(panel);
-      resize.observe(canvas);
+      for (const canvas of card.querySelectorAll('canvas')) {
+        canvas.clip = clip;
+        const view = canvas.dataset.view === 'full' ? 'Full clip timeline' : 'Highlighted window';
+        canvas.setAttribute('aria-label', `${view} for ${clip.id}. Frequency in kHz over time.`);
+        resize.observe(canvas);
+      }
     }
 
     function render() {
       resize.disconnect();
+      for (const audio of plots.querySelectorAll('audio')) audio.pause();
       plots.replaceChildren();
       const query = clips[Number(picker.value)];
       if (!query) return;
       renderPanel(query, 'Reference clip');
-      const candidates = pool.value === 'all' ? usable : reviewed.filter(clip =>
-        pool.value !== 'pattern' || clip.pattern === query.pattern);
-      const matches = query.candidate ? candidates.filter(clip => clip.source !== query.source)
+      const sourcePool = ['all', 'all-pattern'].includes(pool.value) ? usable : reviewed;
+      const restrictPattern = ['pattern', 'all-pattern'].includes(pool.value);
+      const candidates = sourcePool.filter(clip => !restrictPattern || clip.pattern === query.pattern);
+      const otherRecordings = candidates.filter(clip => clip.source !== query.source);
+      const matches = query.candidate ? otherRecordings
         .map(clip => ({clip, score: resemblance(query, clip)}))
-        .filter(match => match.score > 0).sort((a, b) => b.score - a.score).slice(0, 3) : [];
+        .filter(match => match.score >= minimumSimilarity).sort((a, b) => b.score - a.score).slice(0, 3) : [];
       for (const [index, {clip, score}] of matches.entries()) {
         renderPanel(clip, `Match ${index + 1} · similarity ${score.toFixed(2)}`);
       }
       if (!matches.length) {
+        const status = document.createElement('div');
+        status.className = 'match-status';
+        const title = document.createElement('strong');
+        title.textContent = 'Similar clips';
         const message = document.createElement('p');
-        message.textContent = query.candidate ? 'No comparable window in this pool.' :
-          'This clip has no high-contrast peak for matching.';
-        plots.append(message);
+        message.className = 'muted';
+        if (!query.candidate) {
+          message.textContent = 'This clip has no high-contrast peak for matching.';
+        } else if (!otherRecordings.length) {
+          message.textContent = 'This filter has no eligible clips from another recording.';
+        } else {
+          message.textContent = 'No window from another recording is sufficiently similar in this filter.';
+        }
+        status.append(title, message);
+        plots.append(status);
       }
     }
 

@@ -23,6 +23,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -41,6 +42,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
@@ -78,6 +80,10 @@ internal fun BudgieApp(
     state: CaptureState,
     elapsedMillis: Long,
     message: String?,
+    uploadAvailable: Boolean,
+    uploading: Boolean,
+    uploaded: Boolean,
+    contributionCode: String,
     onPreview: (PreviewView) -> Unit,
     onReleasePreview: (PreviewView) -> Unit,
     onRequestPermissions: () -> Unit,
@@ -86,8 +92,11 @@ internal fun BudgieApp(
     onRecord: () -> Unit,
     onStop: () -> Unit,
     onDiscard: () -> Unit,
+    onUpload: (String) -> Unit,
 ) {
     var confirmDiscard by remember(clip) { mutableStateOf(false) }
+    var confirmContribution by remember(clip) { mutableStateOf(false) }
+    var code by remember(clip, contributionCode) { mutableStateOf(contributionCode) }
     var playbackProblem by remember(clip) { mutableStateOf(false) }
     val recording = state == CaptureState.Recording
     MaterialTheme(colorScheme = Palette) {
@@ -146,15 +155,26 @@ internal fun BudgieApp(
                     val error = message ?: if (playbackProblem) "This video couldn’t be played." else null
                     Text(
                         error ?: if (clip == null) "Keep the bird in frame. Records up to $MAX_CLIP_SECONDS seconds with sound."
+                        else if (uploaded) "Shared with BudgieAI for training. A copy is saved on this device."
                         else "Saved on this device.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = if (error == null) Palette.onSurfaceVariant else Palette.error,
                     )
                     when {
-                        clip != null -> OutlinedButton(
-                            onClick = { confirmDiscard = true },
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
-                        ) { Text("Discard and retake") }
+                        clip != null -> {
+                            if (uploadAvailable && !uploaded) {
+                                PrimaryAction(
+                                    if (uploading) "Uploading video…" else "Contribute for training",
+                                    { confirmContribution = true },
+                                    enabled = !uploading,
+                                )
+                            }
+                            OutlinedButton(
+                                onClick = { confirmDiscard = true },
+                                enabled = !uploading,
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
+                            ) { Text("Discard and retake") }
+                        }
                         !hasPermissions -> {
                             PrimaryAction("Allow camera and microphone", onRequestPermissions)
                             if (permissionDenied) {
@@ -172,11 +192,43 @@ internal fun BudgieApp(
                 }
             }
         }
+        if (confirmContribution) {
+            val trimmedCode = code.trim()
+            AlertDialog(
+                onDismissRequest = { confirmContribution = false },
+                title = { Text("Share this video for training?") },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text("BudgieAI will receive the full video and microphone audio. The team may review, trim, and use it to train the model. Only share footage you have permission to contribute.")
+                        OutlinedTextField(
+                            value = code,
+                            onValueChange = { code = it },
+                            label = { Text("Contribution code") },
+                            singleLine = true,
+                            visualTransformation = PasswordVisualTransformation(),
+                        )
+                    }
+                },
+                confirmButton = {
+                    TextButton(
+                        enabled = Regex("[A-Za-z0-9_-]{24,128}").matches(trimmedCode),
+                        onClick = {
+                            confirmContribution = false
+                            onUpload(trimmedCode)
+                        },
+                    ) { Text("Share video") }
+                },
+                dismissButton = { TextButton({ confirmContribution = false }) { Text("Cancel") } },
+            )
+        }
         if (confirmDiscard) {
             AlertDialog(
                 onDismissRequest = { confirmDiscard = false },
                 title = { Text("Discard this recording?") },
-                text = { Text("This will delete the video from this device.") },
+                text = {
+                    Text(if (uploaded) "This will delete the copy on this device. BudgieAI keeps the shared copy."
+                    else "This will delete the video from this device.")
+                },
                 confirmButton = {
                     TextButton(onClick = {
                         confirmDiscard = false

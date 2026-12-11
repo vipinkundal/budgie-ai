@@ -66,3 +66,77 @@ Using `clip-027` and `clip-037` as seeds, the grouping pass found 45 similar dow
 | Variable contour | 166 | 6 |
 | Outside band or unclear | 438 | 16 |
 | Low contrast | 94 | 3 |
+
+### Video review of the five reviewed sweeps
+
+The five clips came from three source videos. Each reviewed WAV was matched back to the original MP4 audio at the clip location. The normalized audio correlations were 0.875–1.000 and the largest measured offset correction was 0.023 ms. The observations use about 1.5 seconds on either side of the acoustic peak, with more frames sampled close to the peak. Audio alignment locates the event in the video timeline. It leaves the emitting bird and the provenance of any edited soundtrack uncertain.
+
+| Clip and source peak | Before | During | After |
+| --- | --- | --- | --- |
+| `clip-027` · 19:32.369 · *Happy Budgies 1* | Wide view of an aviary with nest boxes and distant birds. | The framing shifts slightly. Individual actions and beaks are too small to track. | The view remains wide. No clear response can be assigned to a bird. |
+| `clip-037` · 00:30.870 · `videoplayback (1)` | Several birds are visible on the aviary mesh or branches. | Several remain perched or clinging to the mesh. The shot is wide and backlit. | A bird flies across the upper part of the shot. The video cuts to a different view about 0.8 seconds after the peak. |
+| `clip-029` · 11:46.507 · *Happy Budgies 1* | Two budgies are on a diagonal perch. The lower, paler bird lifts its head. | Both stay on the perch with no clear movement tied to the peak. | Both stay on the perch. The pale bird makes a small head turn. |
+| `clip-041` · 04:14.803 · `videoplayback (1)` | A blue budgie at the lower nest-box opening turns its head toward the hole. | It stays on the bracket with its head facing the opening and its beak hidden. | It remains there briefly, then turns outward. Another bird flutters into the area about 1.5 seconds after the peak. |
+| `clip-006` · 1:03:35.306 · *Mango and Chutney* | A yellow and a turquoise budgie share a cage perch. The turquoise bird turns its head back toward the yellow bird. | Both stay on the perch. The turquoise bird is angled toward its neighbor. | The turquoise bird turns to face more forward. Both remain perched. |
+
+Perching through the sweep is visible in all three closer views and among some birds in `clip-037`. The three closer views also show small head movements before the peak, in different directions and toward different targets. No specific action or response coincides consistently with the sweep, and the caller could not be identified confidently in any of the five examples. These clips give examples of context. Testing whether perching or head movement predicts this sound would require comparable windows from the same scenes without the sweep. Local evidence is in `data/analysis/downward-sweep-video-review`, with a timestamped frame sheet for each clip and the audio-alignment results.
+
+### Matched moments without a detected sweep
+
+I compared the five sweep windows with eight nearby windows from the same shots, using 0.75 seconds on each side of each midpoint. I used the nearest one or two nonoverlapping windows that passed the audio screen and kept a comparable view. The screen compared short spectra throughout each window with both seed sweeps. It flagged a matching downward trace with a similarity of 0.60 or higher, a drop of at least 0.25 kHz, and a local energy peak. Weak or masked sweeps could escape detection. I counted perching when at least one visible bird was perched or holding onto the mesh at the midpoint, and head movement when a visible bird clearly tilted, lifted, or turned its head within the window.
+
+| Matched scene | Comparison midpoints in the source video | What was visible in the comparison windows |
+| --- | --- | --- |
+| `clip-006` · cage perch | 1:03:36.950, 1:03:30.950 | Both budgies perched at both midpoints. The turquoise bird turned its head in both windows. |
+| `clip-027` · wide nest-box view | 19:28.050, 19:37.950 | The birds were too distant to score perching or head movement reliably in either group. |
+| `clip-029` · diagonal perch | 11:50.000, 11:51.900 | Both budgies perched at both midpoints. The paler bird turned its head in both windows. |
+| `clip-037` · backlit aviary | 00:23.450 | Birds held onto the mesh or perched on branches. The view was too wide and backlit to score head movement in either window. |
+| `clip-041` · nest-box wall | 04:13.200 | A blue budgie perched on the upper bracket at the midpoint, turned its head, and then left the bracket. The sweep window shows a blue budgie on a lower bracket. |
+
+Perching was present in 4 of 4 scorable sweep windows and 6 of 6 scorable comparison windows. Head movement was present in 3 of 3 scorable sweep windows and 5 of 5 scorable comparison windows. The same behaviors were common in both sets of windows. This is a small within-shot comparison, so it leaves open differences in the direction or timing of a particular movement. The local frame and spectrogram comparisons are in `data/analysis/downward-sweep-video-review/controls`.
+
+### Video check of three additional patterns
+
+Each new cluster uses two clips labeled `budgie` during audio review, from different recordings. Membership requires the same contour direction and at least 0.62 similarity to both references over −40 to +85 ms around the peak. This also applies to the steady cluster, which requires a narrow contour rather than a direction. The counts split clips out of the earlier steady, rising, and falling groups. For each cluster, I inspected the two reference video moments and two matches from additional recordings, using audio alignment and frames over ±0.75 seconds. The counts describe acoustic matches in the clip collection.
+
+| Acoustic cluster | Clips / recordings | References | Matches from other recordings and visible actions |
+| --- | ---: | --- | --- |
+| Steady near 3.3 kHz | 55 / 9 | `clip-015`, `clip-035` | `clip-030` (26:22.304) shows several budgies on the ground. `clip-0272` (27:30.471) shows a green budgie holding its position with little movement. The reference clips show perched birds, and the blue bird in `clip-035` shifts along its perch after the peak. |
+| Short upward sweep | 14 / 4 | `clip-025`, `clip-049` | `clip-0127` (38:26.987) shows a yellow budgie remaining perched with little movement near the peak. `clip-0830` (46:26.710) shows a flock on branches and no clear caller. The pale budgie in `clip-049` turns and raises its head. `clip-025` shows birds identified by the video's caption as Australian king parrots, so the speaker and the species of the sound remain unverified. |
+| Higher downward sweep | 18 / 5 | `clip-036`, `clip-059` | In `clip-062` (58:32.118), the nearer yellow bird already has its head down as the sweep occurs. In `clip-0325` (1:03:10.618), a green budgie leans down along the hanging ladder after the peak. The blue bird in `clip-036` stays on its perch and `clip-059` shows several perched birds. |
+
+The two pink-perch clips from the same video give a direct comparison of different shapes in a similar setting. The steady shape (`clip-035`) and the higher falling shape (`clip-036`) both occur while the visible blue budgie is perched. Across the 12 windows, the same sound shape appeared in different visible situations. Caller attribution remained uncertain, and the checks did not establish a specific repeated movement timed to any of the three patterns. Video frames and exact alignment metadata are in `data/analysis/additional-pattern-video-review`.
+
+### Audit of the downward-sweep group
+
+After the two individual clip removals, 44 clips remained in the downward-sweep group. I inspected a spectrogram of each full clip and a higher-resolution view around the peak. I kept candidates with a visible connected downward trace similar to the two references. Some apparent drops came from the strongest energy switching between separate notes. Other clips had overlapping traces that made the shape uncertain.
+
+| Decision | Clips |
+| --- | ---: |
+| Retained in the downward-sweep group | 25 |
+| Moved out because the sound shape differed | 12 |
+| Moved out because the sweep was unclear | 7 |
+| Empty clips found | 0 |
+
+Every clip had a measurable audio signal. Quiet matches such as `clip-0869` stayed in the group when the descending trace was visible. The 25 matches come from three source recordings, with 18 from one recording. Two pairs from that recording, `clip-027` with `clip-0668` and `clip-029` with `clip-0578`, also have closely matching waveforms near the peak. The count is a count of clips. The [clip-by-clip decisions](../configs/downward-sweep-review.csv) are applied when the graph is rebuilt. Local review sheets are in `data/analysis/downward-sweep-audit`.
+
+### Audit of the unclear group
+
+I scanned the full two-second waveform of all 440 clips in the unclear group. The scan used overlapping spectrogram windows to look for matches to existing contour groups and flagged 95 clips for closer comparison. I checked the suggested moments and the full-clip spectrograms, and retained 26 matches with clear contours. The graph now opens each of those clips at the matched sound. Some clips contain a louder, unrelated sound elsewhere in the recording window.
+
+| Destination | Clips moved from unclear |
+| --- | ---: |
+| Steady near 3.3 kHz | 10 |
+| Seed-like downward sweep | 5 |
+| Variable contour | 4 |
+| Higher downward sweep | 3 |
+| Short upward sweep | 3 |
+| Other falling contours | 1 |
+
+Eight clips were archived. Four already carried an empty label (`clip-032`, `clip-056`, `clip-0300`, `clip-0390`). Four were effectively silent at recorded level (`clip-0287`, `clip-0704`, `clip-0718`, `clip-0732`), with all samples below −60 dBFS and clip RMS below −80 dBFS. The unclear group now contains 406 clips, including weak or overlapping sounds whose shapes remain uncertain. The [reviewed placements](../configs/unclear-pattern-review.csv) record the selected clip times and reasons. The full scan and local review sheets are in `data/analysis/unclear-audit`.
+
+### What the graph compares
+
+The graph compares a roughly 0.3-second excerpt from each clip. Its full-clip spectrogram marks the excerpt on the original timeline. The zoom shows how energy changes in that excerpt. The full clip can contain other sounds. Color shows relative energy within each view, and sound outside 1–8 kHz can still be heard in playback.
+
+In `clip-043`, the highlight begins around 1.71 seconds and runs to the clip end at 2.00 seconds. The visible vertical shapes show two bursts with energy spread across several frequencies. The old label interpreted a change in the strongest band as a pitch rise. The graph now groups this clip under **Broadband or overlapping sound**. For automatic contour labels, the strongest band and its two neighbors must account for at least 30% of the plotted energy in both parts of the window used for the contour estimate. The cutoff is a screening rule. A narrow track still needs review if notes overlap or the apparent pitch jumps between separate notes.

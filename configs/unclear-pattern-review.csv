@@ -1,0 +1,27 @@
+batch,clip_id,pattern,center_seconds,reason
+sample-review-04-1000,clip-0653,falling,0.1447,A single bright ridge falls from about 4.1 to 3.3 kHz.
+sample-review-04-1000,clip-0129,high-fall,0.3792,A higher note bends down into a flatter band near 3.1 kHz.
+sample-review-04-1000,clip-0749,high-fall,0.9529,A ridge descends from around 3.9 kHz into a long lower tail.
+sample-review-04-1000,clip-0204,high-fall,1.8708,An abrupt downward stroke leads into a level band near 3.1 kHz.
+sample-review-04-1000,clip-0635,seed-sweep,1.6612,A connected falling trace resembles both the timing and shape of the reference sweep.
+sample-review-04-1000,clip-0162,seed-sweep,0.8431,The first narrow stroke descends before the subsequent repeating notes.
+sample-review-04-1000,clip-0634,seed-sweep,0.0898,A bright upper ridge falls near the selected center over a lower band.
+sample-review-04-1000,clip-0832,seed-sweep,1.3071,The ridge descends from the upper line into a lower curved tail.
+sample-review-04-1000,clip-0589,seed-sweep,1.1973,An isolated upper note bends down near the center with a lower band underneath.
+sample-review-04-1000,clip-0275,short-rise,0.5787,A steep rising ridge leads into a flatter upper band.
+sample-review-04-1000,clip-0518,short-rise,1.8009,A connected rise bridges a lower trough and the upper band.
+sample-review-04-1000,clip-0280,short-rise,1.0826,A clear upward sweep climbs into the upper band near the selected center.
+sample-review-04-1000,clip-0349,steady-33,1.4168,A near-level ridge around 3.2 kHz persists after the noisier onset.
+sample-review-04-1000,clip-0606,steady-33,0.7483,A sustained narrow band stays near 3.3 kHz.
+sample-review-04-1000,clip-0736,steady-33,1.7211,The trailing note holds a narrow band just above 3 kHz.
+sample-review-04-1000,clip-0354,steady-33,1.0776,A clear narrow steady tone appears after the noisy sound.
+sample-review-04-1000,clip-0295,steady-33,1.9107,A distinct near-level ridge persists around 3.3 kHz.
+review-batch-01,clip-008,steady-33,1.1773,The selected sustained band stays close to 3.3 kHz.
+sample-review-04-1000,clip-0192,steady-33,1.0227,The upper ridge holds near 3.3 kHz after a brief onset rise.
+sample-review-04-1000,clip-0236,steady-33,1.5565,A narrow near-horizontal band is visible inside the short burst.
+sample-review-04-1000,clip-1039,steady-33,0.1198,A near-level section is visible around 3.3 kHz following the onset.
+sample-review-04-1000,clip-0274,steady-33,0.908,An isolated bright trace stays in a narrow band near 3.3 kHz.
+sample-review-03,clip-076,variable,0.9878,Multiple distinct notes bend up and down around the selected sound.
+sample-review-04-1000,clip-0112,variable,0.2495,Several clear changing contours sit together in a short sequence.
+sample-review-04-1000,clip-0098,variable,0.439,The central note forms a clear crest and turns down again.
+sample-review-04-1000,clip-0978,variable,1.0027,Several short notes alternate between upward and downward bends.

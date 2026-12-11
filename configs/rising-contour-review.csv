@@ -1,0 +1,47 @@
+batch,clip_id,pattern,center_seconds,reason
+review-batch-01,clip-044,rising,1.950000,Near the clip end a low ridge climbs continuously into the higher band.
+review-batch-01,clip-045,broadband,0.897982,The strongest band switches between overlapping upper and lower notes.
+review-batch-01,clip-046,rising,1.027687,A bright low ridge turns upward and rises sharply into the upper band.
+sample-review-04-1000,clip-0184,unclear,0.294354,Several short overlapping ridges obscure the apparent rise.
+sample-review-04-1000,clip-0249,rising,0.848095,The isolated lower trace sweeps up toward 3 kHz at the selected sound.
+sample-review-04-1000,clip-0276,broadband,1.436757,Energy spreads across several bands with no single upward trace.
+sample-review-04-1000,clip-0399,rising,0.947868,A narrow ridge climbs gradually through the selected window.
+sample-review-04-1000,clip-0474,rising,0.573719,The upper note has a clear rising side before it arches downward.
+sample-review-04-1000,clip-0501,rising,1.279000,A clearer earlier note sweeps upward from the lower trace.
+sample-review-04-1000,clip-0512,broadband,1.117483,A broad vertical burst dominates the selected sound.
+sample-review-04-1000,clip-0548,variable,1.701156,A short pitch bend reverses direction within the selected sound.
+sample-review-04-1000,clip-0568,broadband,1.691179,An upper burst and lower notes overlap around the strongest frame.
+sample-review-04-1000,clip-0608,rising,1.685000,A later narrow trace rises clearly in the brief gap between louder notes.
+sample-review-04-1000,clip-0609,rising,0.997755,A bright ridge sweeps steeply upward after the low point.
+sample-review-04-1000,clip-0620,rising,1.017000,A later lower note sweeps up beneath the louder steady band.
+sample-review-03,clip-063,rising,1.606372,The central lower ridge climbs continuously into the brighter upper note.
+sample-review-04-1000,clip-0699,variable,1.456712,Several downward bends and level tails appear around the selected sound.
+sample-review-04-1000,clip-0703,steady,1.420000,The prominent upper band is nearly level after the onset.
+sample-review-04-1000,clip-0719,variable,1.840839,Several descending bends are followed by a sustained band.
+sample-review-04-1000,clip-0752,rising,1.047642,A low ridge rises into the bright band near 4 kHz.
+sample-review-04-1000,clip-0768,broadband,0.793220,Several narrow and broad traces overlap around the selected peak.
+sample-review-04-1000,clip-0775,rising,0.350000,The connected ridge climbs on the right side of a trough.
+sample-review-04-1000,clip-0810,rising,0.412000,A bright central ridge rises continuously through the surrounding notes.
+sample-review-04-1000,clip-0854,rising,1.905692,A narrow lower ridge rises clearly before the clip ends.
+sample-review-04-1000,clip-0868,rising,0.689000,A separate lower note rises just after the original highlight center.
+sample-review-04-1000,clip-0877,rising,1.085000,A separate earlier note contains a clearer upward trace.
+sample-review-04-1000,clip-0885,rising,0.528821,The lower ridge turns upward and continues into a higher line.
+sample-review-04-1000,clip-0886,rising,0.304331,A clear low ridge bends upward near the highlight center.
+sample-review-04-1000,clip-0904,rising,0.997755,A connected bright ridge slopes up through about 4 kHz.
+sample-review-04-1000,clip-0914,rising,0.314308,A strong ridge sweeps from the lower band into the upper band.
+sample-review-04-1000,clip-0923,rising,0.069864,The bright lower trace turns up steeply within the clip.
+sample-review-04-1000,clip-0929,unclear,0.932902,The higher note and faint lower traces cannot be reliably followed as one rise.
+sample-review-04-1000,clip-0943,rising,1.455000,An earlier clean rising note is visible before the louder selected sound.
+sample-review-04-1000,clip-0948,rising,1.420000,A later lower ridge climbs continuously between broader bursts.
+sample-review-04-1000,clip-0979,rising,1.033000,A later narrow trace rises from the lower part of the spectrum.
+sample-review-04-1000,clip-0981,broadband,0.064875,The proposed rise merges into a broad burst with overlapping energy.
+sample-review-04-1000,clip-0984,rising,1.850816,A clear lower ridge climbs steadily after the center.
+sample-review-04-1000,clip-0989,rising,1.566463,A connected ridge rises steeply through the center of the sound.
+sample-review-04-1000,clip-0990,rising,0.291000,An earlier narrow trace rises below the other notes.
+sample-review-04-1000,clip-0991,variable,0.713401,The selected sound has several alternating bends and brief peaks.
+sample-review-04-1000,clip-0994,unclear,0.069864,Weak broken ridges prevent following one definite upward sweep.
+sample-review-04-1000,clip-1001,rising,1.561474,The bright lower note curves upward into a short flatter top.
+sample-review-04-1000,clip-1004,rising,1.383000,A steep rising stroke connects the low point to a brighter upper note.
+sample-review-04-1000,clip-1011,variable,1.346961,The lower contour reverses direction several times around the strongest sound.
+sample-review-04-1000,clip-1022,broadband,0.234490,Separate bands and broad energy overlap across the strongest burst.
+sample-review-04-1000,clip-1056,rising,0.139705,A long clean rise leads into a steady upper band.
