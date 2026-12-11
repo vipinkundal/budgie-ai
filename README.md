@@ -130,4 +130,6 @@ With the four local review batches in `data/processed`, build the offline spectr
 Invoke-Item .\data\analysis\clip-patterns.html
 ```
 
-Choose a reference clip and compare the bright shapes on the same time and frequency scales. The graph aligns each clip to its strongest moment in 1–8 kHz and shows up to three similar windows from other recordings. Play the clips to check what produced the matching shapes. The default comparison uses clips marked `budgie` in the smaller reviewed batches. The broader pool also includes unreviewed or default-labeled clips and background examples. Keep the report inside `data/analysis` so its local audio links work.
+Select a row in the frequency-count chart to browse the clips behind it. The counts use one strongest window per clip. Switch **Count clips** to **Reviewed budgie clips** to see just the clips with reviewed positive labels. The downward-sweep group starts with `clip-027` and `clip-037` and lists other reviewed examples before default-labeled candidates.
+
+The spectrograms align each clip to its strongest moment in 1–8 kHz and show up to three similar windows from other recordings. By default, the comparison uses reviewed budgie clips in the reference clip's pattern group. Play the clips to check what produced the matching shapes. Keep the report inside `data/analysis` so its local audio links work.

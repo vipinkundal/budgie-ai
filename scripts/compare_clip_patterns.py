@@ -24,6 +24,16 @@ BATCHES = {
 FREQUENCY_EDGES = np.arange(1000, 8001, 125)
 HALF_WINDOW_STEPS = 30
 MIN_CONTRAST_DB = 8
+SWEEP_SEEDS = ("clip-027", "clip-037")
+PATTERN_NAMES = {
+    "seed-sweep": "Seed-like downward sweep",
+    "steady": "Steady band",
+    "falling": "Other falling contour",
+    "rising": "Rising contour",
+    "variable": "Variable contour",
+    "unclear": "Outside band or unclear",
+    "low-contrast": "Low contrast",
+}
 
 
 def frequency_window(path):
@@ -95,14 +105,66 @@ def collect_clips():
     return clips, inventory
 
 
+def group_patterns(clips):
+    grids = np.stack([
+        np.frombuffer(base64.b64decode(clip["grid"]), dtype=np.uint8)
+        .reshape(2 * HALF_WINDOW_STEPS + 1, -1)
+        for clip in clips
+    ])
+    frequencies = (FREQUENCY_EDGES[:-1] + FREQUENCY_EDGES[1:]) / 2000
+    contour_band = (frequencies >= 2) & (frequencies <= 4.5)
+    contour_grid = grids[:, :, contour_band]
+    ridge = frequencies[contour_band][contour_grid.argmax(axis=2)]
+    strength = contour_grid.max(axis=2)
+
+    # Compare the strongest band just before the peak and shortly after it.
+    early = slice(HALF_WINDOW_STEPS - 5, HALF_WINDOW_STEPS + 1)
+    late = slice(HALF_WINDOW_STEPS + 2, HALF_WINDOW_STEPS + 8)
+    early_khz = np.median(ridge[:, early], axis=1)
+    late_khz = np.median(ridge[:, late], axis=1)
+    change = late_khz - early_khz
+    low, high = np.quantile(ridge[:, early.start:late.stop], [0.1, 0.9], axis=1)
+    # A display value of 170 is about 12 dB below the window's strongest bin.
+    strong = ((strength[:, early] >= 170).sum(axis=1) >= 4) & (
+        (strength[:, late] >= 170).sum(axis=1) >= 4
+    )
+    candidate = np.array([clip["candidate"] for clip in clips])
+    in_band = np.array([2 <= clip["frequency"] <= 4.5 for clip in clips])
+    clear = candidate & in_band & strong
+    falling = clear & (change <= -0.30)
+
+    indices = {(clip["batch"], clip["id"]): index for index, clip in enumerate(clips)}
+    seeds = [indices["review-batch-01", clip_id] for clip_id in SWEEP_SEEDS]
+    # Compare −40 to +85 ms with extra weight on prominent parts of the shape.
+    features = grids[:, HALF_WINDOW_STEPS - 8:HALF_WINDOW_STEPS + 18].astype(np.float32)
+    features = np.square(features.reshape(len(clips), -1))
+    features /= np.maximum(np.linalg.norm(features, axis=1, keepdims=True), 1)
+    seed_scores = (features @ features[seeds].T).max(axis=1).clip(0, 1)
+    seed_like = falling & (early_khz >= 3) & (early_khz <= 4) & (late_khz <= 3.1875) & (seed_scores >= 0.62)
+
+    patterns = np.select(
+        [seed_like, falling, clear & (change >= 0.30), clear & (high - low <= 0.375), clear, candidate],
+        ["seed-sweep", "falling", "rising", "steady", "variable", "unclear"],
+        default="low-contrast",
+    )
+    for index, clip in enumerate(clips):
+        clip["pattern"] = str(patterns[index])
+        if clear[index]:
+            clip["contour"] = [round(float(early_khz[index]), 3), round(float(late_khz[index]), 3)]
+        if seed_like[index]:
+            clip["seed_score"] = round(float(seed_scores[index]), 4)
+            clip["seed"] = index in seeds
+
+
 def main():
     clips, inventory = collect_clips()
-    data = json.dumps({"clips": clips, "inventory": inventory}, separators=(",", ":"))
+    group_patterns(clips)
+    data = json.dumps({"clips": clips, "inventory": inventory, "patterns": PATTERN_NAMES}, separators=(",", ":"))
     template = Path(__file__).with_name("clip_patterns.html").read_text(encoding="utf-8")
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
     OUTPUT.write_text(template.replace("__CLIP_DATA__", data.replace("<", "\\u003c")), encoding="utf-8")
     print(f"Scanned {inventory['clips']} clips. {inventory['duplicates']} exact audio duplicates skipped.")
-    print(Counter((clip["status"], clip["label"], clip["candidate"]) for clip in clips))
+    print(Counter(clip["pattern"] for clip in clips))
     print(OUTPUT)
 
 

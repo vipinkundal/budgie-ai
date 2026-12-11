@@ -52,3 +52,17 @@ Begin with the existing detector and reviewed recording windows. The first decis
 On 11 December 2026, the [frequency comparison](../README.md#compare-frequency-patterns) scanned 1,096 two-second clips from nine source recordings. Of the 49 clips labeled `budgie` in the smaller review batches, 46 had a loud enough peak relative to their own background to enter the default comparison. The largest batch's default labels are available in the broader exploratory pool.
 
 `clip-027` and `clip-037` from `review-batch-01` are the strongest cross-recording example the graph found starting from a reviewed reference peaking in 2–4 kHz. Both show a bright trace descending from around 3–3.5 kHz toward 2.5–3 kHz near the peak. `clip-035` also peaks near 3.3 kHz but holds a steadier band afterward. Compare these clips by listening alongside the spectrograms before assigning a sound label. The graph measures one prominent event per clip, so it can miss quieter calls and the structure of a longer bout.
+
+### Recurring patterns in the sampled clips
+
+Using `clip-027` and `clip-037` as seeds, the grouping pass found 45 similar downward sweeps across eight recordings. That includes the two seeds, three other clips labeled `budgie` in the review batches (`clip-029`, `clip-041`, and `clip-006`), and 40 clips carrying default labels or awaiting review. Recording 5 accounts for 22 of the 45 clips. The counts reflect the sampling mix and the strongest window in each clip.
+
+| Pattern | All clips | Reviewed budgie clips |
+| --- | ---: | ---: |
+| Seed-like downward sweep | 45 | 5 |
+| Steady band | 201 | 7 |
+| Other falling contour | 79 | 6 |
+| Rising contour | 73 | 6 |
+| Variable contour | 166 | 6 |
+| Outside band or unclear | 438 | 16 |
+| Low contrast | 94 | 3 |

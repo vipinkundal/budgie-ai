@@ -16,6 +16,16 @@
     label { display: grid; min-width: 0; gap: 4px; font-size: .9rem; }
     select { max-width: 100%; padding: 5px; font: inherit; }
     #explanation { margin: 16px 0; }
+    .patterns { display: grid; gap: 10px; margin-bottom: 24px; }
+    .patterns header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 0; }
+    #pattern-counts { display: grid; gap: 4px; }
+    .pattern-row { display: grid; grid-template-columns: minmax(0, 13rem) minmax(32px, 1fr) 7ch; gap: 8px; align-items: center; text-align: left; font: inherit; color: inherit; background: none; border: 1px solid transparent; border-radius: 5px; padding: 4px 8px; }
+    .pattern-row[aria-pressed="true"] { border-color: light-dark(#126c68, #67c8bf); font-weight: 600; }
+    .pattern-row:hover { background: light-dark(#eef4f4, #243136); }
+    .count-track { display: block; height: 9px; background: light-dark(#e4ebed, #303b45); }
+    .count-bar { display: block; height: 100%; background: light-dark(#377b78, #74beb9); }
+    .count { text-align: right; font-variant-numeric: tabular-nums; }
+    .pattern-members { display: flex; align-items: end; gap: 8px 16px; flex-wrap: wrap; }
     #plots { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 365px), 1fr)); gap: 20px; }
     article { min-width: 0; padding: 12px; border: 1px solid light-dark(#cbd5e1, #465364); border-radius: 8px; }
     article:first-child { border-color: light-dark(#126c68, #67c8bf); }
@@ -31,9 +41,24 @@
     <h1>Budgie clip frequency patterns</h1>
     <p id="inventory" class="muted"></p>
   </header>
+  <section class="patterns" aria-labelledby="pattern-heading">
+    <header>
+      <h2 id="pattern-heading">How often each pattern appears</h2>
+      <label>Count clips<select id="count-pool">
+        <option value="all">All analyzed clips</option>
+        <option value="reviewed">Reviewed budgie clips</option>
+      </select></label>
+    </header>
+    <div id="pattern-counts" role="group" aria-label="Clips per pattern"></div>
+    <div class="pattern-members">
+      <label>Open a clip in this group<select id="pattern-clips"></select></label>
+      <p id="pattern-summary" class="muted" aria-live="polite"></p>
+    </div>
+  </section>
   <div class="controls">
     <label>Reference clip<select id="clip"></select></label>
     <label>Compare with other recordings<select id="pool">
+      <option value="pattern">Reviewed budgie clips in this pattern</option>
       <option value="reviewed">Reviewed budgie clips</option>
       <option value="all">All high-contrast clips</option>
     </select></label>
@@ -45,6 +70,7 @@
     <p>One window per clip, centered on the strongest 1–8 kHz frame. Short-time spectra use 20 ms frames, 5 ms steps and 125 Hz bands. The display shows the 35 dB below each window's strongest bin. Gray columns show time outside the clip.</p>
     <p>Matches use cosine similarity of the peak-aligned time–frequency grids, giving stronger marks more weight. Similarity uses times available in both clips and requires at least 205 ms of shared frame positions. Matches must come from other source recordings and have a band-energy peak at least 8 dB above the clip median. A reference inherits this same threshold for ranking. This favors prominent bursts and can miss quiet or sustained calls.</p>
     <p>Review labels describe whole clips. Each plotted burst is a candidate for listening review. The largest batch uses default labels except for its explicit edits. These scores measure acoustic resemblance, and one recording may contain several birds or repeated sounds.</p>
+    <p>The counts assign one strongest window per clip. They describe this clip collection. A seed-like sweep falls by at least 0.30 kHz just after peak, starts near 3–4 kHz, ends at about 3.2 kHz or lower, and reaches 0.62 similarity to either clip-027 or clip-037 over the central window. Other clear 2–4.5 kHz contours are grouped by early-to-late direction or by whether their frequency stays in a narrow band. A seed score uses a shorter window than the match panel score.</p>
   </details>
   <template id="panel">
     <article>
@@ -54,10 +80,14 @@
   </template>
   <script type="application/json" id="data">__CLIP_DATA__</script>
   <script>
-    const {clips, inventory} = JSON.parse(document.getElementById('data').textContent);
+    const {clips, inventory, patterns} = JSON.parse(document.getElementById('data').textContent);
     const picker = document.getElementById('clip');
     const pool = document.getElementById('pool');
     const plots = document.getElementById('plots');
+    const countPool = document.getElementById('count-pool');
+    const patternCounts = document.getElementById('pattern-counts');
+    const patternClips = document.getElementById('pattern-clips');
+    const patternSummary = document.getElementById('pattern-summary');
     const bands = 56;
     const steps = 61;
     const isReviewedCall = clip => clip.status === 'reviewed' && clip.label === 'budgie';
@@ -76,6 +106,73 @@
       }
       const status = clip.status === 'default' ? 'default label' : clip.label || 'unreviewed';
       groups.get(clip.batch).append(new Option(`${clip.id} · ${status}`, index));
+    }
+
+    const membership = new Map(Object.keys(patterns).map(key => [key, []]));
+    clips.forEach((clip, index) => membership.get(clip.pattern).push({clip, index}));
+    for (const members of membership.values()) {
+      members.sort((a, b) =>
+        Number(Boolean(b.clip.seed)) - Number(Boolean(a.clip.seed)) ||
+        Number(isReviewedCall(b.clip)) - Number(isReviewedCall(a.clip)) ||
+        (b.clip.seed_score ?? 0) - (a.clip.seed_score ?? 0));
+    }
+    let selectedPattern = 'seed-sweep';
+
+    function renderCounts() {
+      const filtered = Array.from(membership, ([key, members]) => [key,
+        countPool.value === 'reviewed' ? members.filter(({clip}) => isReviewedCall(clip)) : members,
+      ]);
+      const largest = Math.max(1, ...filtered.map(([, members]) => members.length));
+      const focusedPattern = document.activeElement?.dataset.pattern;
+      patternCounts.replaceChildren();
+      for (const [key, members] of filtered) {
+        const row = document.createElement('button');
+        row.type = 'button';
+        row.className = 'pattern-row';
+        row.dataset.pattern = key;
+        row.setAttribute('aria-pressed', String(key === selectedPattern));
+        const name = document.createElement('span');
+        name.textContent = patterns[key];
+        const count = document.createElement('span');
+        count.className = 'count';
+        count.textContent = `${members.length}`;
+        const track = document.createElement('span');
+        track.className = 'count-track';
+        track.setAttribute('aria-hidden', 'true');
+        const bar = document.createElement('span');
+        bar.className = 'count-bar';
+        bar.style.width = `${100 * members.length / largest}%`;
+        track.append(bar);
+        row.append(name, track, count);
+        row.addEventListener('click', () => {
+          selectedPattern = key;
+          if (members.length) picker.value = members[0].index;
+          renderCounts();
+          if (members.length) render();
+        });
+        patternCounts.append(row);
+        if (focusedPattern === key) row.focus();
+      }
+
+      const members = filtered.find(([key]) => key === selectedPattern)[1];
+      patternClips.replaceChildren();
+      if (!members.length) patternClips.add(new Option('No clips in this group'));
+      for (const {clip, index} of members) {
+        const status = clip.seed ? 'seed' : isReviewedCall(clip) ? 'reviewed budgie' :
+          clip.status === 'default' ? 'default label' : clip.label || 'unreviewed';
+        const score = clip.seed_score === undefined || clip.seed ? '' : ` · ${clip.seed_score.toFixed(2)}`;
+        patternClips.add(new Option(`${clip.id} · ${status}${score}`, index));
+      }
+      patternClips.disabled = !members.length;
+      if (members.some(({index}) => index === Number(picker.value))) {
+        patternClips.value = picker.value;
+      } else if (members.length) {
+        patternClips.prepend(new Option('Choose a clip', ''));
+        patternClips.value = '';
+      }
+      const sourceCount = new Set(members.map(({clip}) => clip.source)).size;
+      const reviewedCount = members.filter(({clip}) => isReviewedCall(clip)).length;
+      patternSummary.textContent = `${members.length} clips across ${sourceCount} recordings · ${reviewedCount} reviewed budgie labels`;
     }
 
     function loadGrid(clip) {
@@ -170,6 +267,10 @@
       panel.querySelector('small').textContent = `${clip.id} · Recording ${clip.source} · ${label}`;
       panel.querySelector('.measurement').textContent =
         `Peak band ${clip.frequency.toFixed(2)} kHz · ${clip.center.toFixed(2)} s into clip · ${(clip.offset + clip.center).toFixed(2)} s into recording`;
+      if (clip.contour) {
+        panel.querySelector('.measurement').append(document.createElement('br'),
+          `${patterns[clip.pattern]} · ${clip.contour[0].toFixed(2)} → ${clip.contour[1].toFixed(2)} kHz near peak`);
+      }
       const canvas = panel.querySelector('canvas');
       canvas.clip = clip;
       canvas.setAttribute('aria-label', `Spectrogram of ${clip.id}. Frequency in kHz by milliseconds from peak.`);
@@ -189,7 +290,8 @@
       const query = clips[Number(picker.value)];
       if (!query) return;
       renderPanel(query, 'Reference clip');
-      const candidates = pool.value === 'all' ? usable : reviewed;
+      const candidates = pool.value === 'all' ? usable : reviewed.filter(clip =>
+        pool.value !== 'pattern' || clip.pattern === query.pattern);
       const matches = query.candidate ? candidates.filter(clip => clip.source !== query.source)
         .map(clip => ({clip, score: resemblance(query, clip)}))
         .filter(match => match.score > 0).sort((a, b) => b.score - a.score).slice(0, 3) : [];
@@ -204,18 +306,20 @@
       }
     }
 
-    // Open on a reviewed clip with a strong cross-recording match in the 2–4 kHz region.
-    let example = reviewed[0] || usable[0] || clips[0];
-    let best = 0;
-    for (const query of reviewed.filter(clip => clip.frequency >= 2 && clip.frequency <= 4)) {
-      for (const target of reviewed.filter(clip => clip.source !== query.source)) {
-        const score = resemblance(query, target);
-        if (score > best) { best = score; example = query; }
-      }
-    }
-    picker.value = clips.indexOf(example);
-    picker.addEventListener('change', render);
+    picker.value = membership.get('seed-sweep')[0]?.index ?? 0;
+    picker.addEventListener('change', () => {
+      selectedPattern = clips[Number(picker.value)].pattern;
+      renderCounts();
+      render();
+    });
+    patternClips.addEventListener('change', () => {
+      if (!patternClips.value) return;
+      picker.value = patternClips.value;
+      render();
+    });
+    countPool.addEventListener('change', renderCounts);
     pool.addEventListener('change', render);
+    renderCounts();
     render();
   </script>
 </body>
