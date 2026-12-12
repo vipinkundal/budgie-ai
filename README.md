@@ -17,20 +17,25 @@ Allow camera and microphone access, then record a short video and stop it to rev
 
 ## Collect training recordings
 
-The pilot uses an HTTPS origin configured when building the app and a contribution code entered by the tester. Install FFmpeg with `ffmpeg` and `ffprobe` on the server's PATH and use the Python setup below. Set `BUDGIE_CONTRIBUTION_CODE` in the server process to a randomly generated URL-safe token of 24–128 characters.
+Users can record and play clips locally. To contribute, they sign in, confirm their email, and agree to share the clip for training. Confirmation and reset links expire after 30 minutes. The confirmation page also asks for the account password so a mailbox owner cannot accidentally activate a password chosen by someone else.
+
+Use `deploy/compose.yaml` for a dedicated `budgie-ai` Docker project with an HTTPS proxy, a private API, and a named volume. Set `BUDGIE_PUBLIC_ORIGIN` to the public HTTPS origin, including the port if it differs from 443. Set `BUDGIE_TLS_DIR` to the directory containing `fullchain.pem` and `privkey.pem`. Set `BUDGIE_HTTPS_PORT` to the available public port, which defaults to 8443. Set `BUDGIE_SMTP_HOST`, `BUDGIE_SMTP_FROM`, `BUDGIE_SMTP_USER`, and `BUDGIE_SMTP_PASSWORD` for an authenticated sender over SMTP with implicit TLS. The SMTP port defaults to 465 and can be set with `BUDGIE_SMTP_PORT`. Keep the SMTP credentials out of the repository.
+
+Build and sign the Android APK with `budgieContributionOrigin` set to the same public origin. Put the signed file at `budgie-ai.apk` inside `BUDGIE_APK_DIR`, then launch the Docker project from the repository root. Distribute the APK from `/download/budgie-ai.apk`. The link is public and rate-limited so a user can install the app before creating an account. SQLite records accounts, when an APK transfer started and when the server finished writing it, and approved uploads. An APK transfer is independent of whether the user installs it.
 
 ```powershell
-.\.venv\Scripts\budgie-ai.exe serve-uploads --inbox .\data\contributions
+docker compose -f deploy/compose.yaml up -d --build
 ```
 
-Put an HTTPS reverse proxy in front of the loopback listener at `127.0.0.1:8765`. Forward `PUT /v1/contributions/*`, including the authorization and consent headers. Configure a 128 MiB request limit and buffer requests upstream with a fixed Content-Length. Keep the inbox private to the server and reviewers.
+The upload proxy verifies the account before forwarding the video body. The API also checks the account, consent, file size and media tracks. Pending clips stay in a private, bounded, memory-backed queue until a reviewer watches and listens to them. They expire after 24 hours or when the upload container stops. Use the commands below to view the queue and read out a pending video by ID. Keep reviewer copies private and delete a rejected copy when finished.
 
 ```powershell
-cd android
-.\gradlew.bat :app:assembleDebug -PbudgieContributionOrigin=https://uploads.example.com
+docker compose -f deploy/compose.yaml exec upload ls /quarantine
+docker compose -f deploy/compose.yaml cp upload:/quarantine/<id>/original.mp4 .\review.mp4
+docker compose -f deploy/compose.yaml exec upload budgie-ai decide-contribution --inbox /inbox --pending /quarantine --id <id> approve
 ```
 
-Replace the example origin with the BudgieAI server's HTTPS origin. A build with no configured origin supports recording and playback. To share a clip in a configured build, tap **Contribute for training**, review the consent text, enter the pilot code, and tap **Share video**. Wait for the confirmation before discarding the local copy. If the connection drops, retry from the same clip. The server saves the original MP4 and a receipt under `data/contributions/<contribution_id>/`. The receipt keeps the consent version, upload time, size, duration, and file hash. Discarding the local copy after upload leaves the contribution on the server.
+Approve only when a bird is clearly visible or audible. Use `reject` for unrelated or ambiguous media. Rejection removes the pending clip. Approval copies the original and its consent receipt to the permanent inbox and creates the upload's SQLite record. Users can check the result from the clip review screen.
 
 ## Trim and review contributions
 

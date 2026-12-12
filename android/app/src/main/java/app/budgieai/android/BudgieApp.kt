@@ -6,12 +6,15 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -23,11 +26,10 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -42,7 +44,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
@@ -56,16 +57,16 @@ import androidx.media3.ui.PlayerView
 import java.io.File
 import java.util.Locale
 
-private val RecordingRed = Color(0xFFFFB4AC)
-private val Palette = darkColorScheme(
-    primary = Color(0xFFD5ED9A),
-    onPrimary = Color(0xFF233000),
-    background = Color(0xFF141811),
-    onBackground = Color(0xFFECF1E4),
-    surface = Color(0xFF22271D),
-    onSurface = Color(0xFFECF1E4),
-    onSurfaceVariant = Color(0xFFC2CBB8),
-    outline = Color(0xFF8C9782),
+private val RecordingRed = Color(0xFFAD332A)
+internal val Palette = lightColorScheme(
+    primary = Color(0xFF234A39),
+    onPrimary = Color.White,
+    background = Color(0xFFF8F6EE),
+    onBackground = Color(0xFF15241B),
+    surface = Color(0xFFF3F1E7),
+    onSurface = Color(0xFF15241B),
+    onSurfaceVariant = Color(0xFF505B4E),
+    outline = Color(0xFF697565),
     error = RecordingRed,
 )
 
@@ -82,8 +83,9 @@ internal fun BudgieApp(
     message: String?,
     uploadAvailable: Boolean,
     uploading: Boolean,
-    uploaded: Boolean,
-    contributionCode: String,
+    uploadState: String?,
+    signedIn: Boolean,
+    verified: Boolean,
     onPreview: (PreviewView) -> Unit,
     onReleasePreview: (PreviewView) -> Unit,
     onRequestPermissions: () -> Unit,
@@ -92,29 +94,42 @@ internal fun BudgieApp(
     onRecord: () -> Unit,
     onStop: () -> Unit,
     onDiscard: () -> Unit,
-    onUpload: (String) -> Unit,
+    onUpload: () -> Unit,
+    onAccount: () -> Unit,
+    onCheckUpload: () -> Unit,
 ) {
     var confirmDiscard by remember(clip) { mutableStateOf(false) }
     var confirmContribution by remember(clip) { mutableStateOf(false) }
-    var code by remember(clip, contributionCode) { mutableStateOf(contributionCode) }
     var playbackProblem by remember(clip) { mutableStateOf(false) }
     val recording = state == CaptureState.Recording
     MaterialTheme(colorScheme = Palette) {
         Surface(modifier = Modifier.fillMaxSize(), color = Palette.background) {
-            Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing), contentAlignment = Alignment.Center) {
+            BoxWithConstraints(
+                Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing),
+                contentAlignment = Alignment.Center,
+            ) {
+                val compactPreview = clip != null && maxHeight >= 560.dp
+                val previewHeight = minOf(300.dp, maxWidth * 0.78f)
                 Column(
                     Modifier.widthIn(max = 640.dp).fillMaxSize().padding(horizontal = 20.dp, vertical = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    Text("BudgieAI", style = MaterialTheme.typography.titleMedium, color = Palette.primary)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically) {
+                        Text("BudgieAI", style = MaterialTheme.typography.titleLarge, color = Palette.primary)
+                        if (uploadAvailable && !recording) {
+                            TextButton(onAccount, enabled = !uploading) { Text(if (signedIn) "Sign out" else "Sign in") }
+                        }
+                    }
                     Text(
                         if (clip == null) "Record your budgie" else "Review recording",
                         style = MaterialTheme.typography.headlineMedium,
                         fontWeight = FontWeight.SemiBold,
                     )
+                    val previewSize = if (compactPreview) Modifier.height(previewHeight) else Modifier.weight(1f)
                     Box(
-                        Modifier.fillMaxWidth().weight(1f)
-                            .clip(RoundedCornerShape(24.dp)).background(Palette.surface),
+                        Modifier.fillMaxWidth().then(previewSize)
+                            .clip(RoundedCornerShape(16.dp)).background(Palette.surface),
                         contentAlignment = Alignment.Center,
                     ) {
                         when {
@@ -152,24 +167,38 @@ internal fun BudgieApp(
                             }
                         }
                     }
+                    if (compactPreview) Spacer(Modifier.weight(1f))
                     val error = message ?: if (playbackProblem) "This video couldn’t be played." else null
                     Text(
                         error ?: if (clip == null) "Keep the bird in frame. Records up to $MAX_CLIP_SECONDS seconds with sound."
-                        else if (uploaded) "Shared with BudgieAI for training. A copy is saved on this device."
+                        else if (uploadState == "approved") "Approved for training. A copy is saved on this device."
+                        else if (uploadState == "pending") "Awaiting bird-content review. A copy is saved on this device."
                         else "Saved on this device.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = if (error == null) Palette.onSurfaceVariant else Palette.error,
                     )
+                    if (compactPreview && uploadState == null && error == null) {
+                        Text("You choose whether to share this video.", color = Palette.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodyMedium)
+                    }
                     when {
                         clip != null -> {
-                            if (uploadAvailable && !uploaded) {
+                            if (uploadAvailable && uploadState != "approved") {
                                 PrimaryAction(
-                                    if (uploading) "Uploading video…" else "Contribute for training",
-                                    { confirmContribution = true },
+                                    when {
+                                        uploading -> "Please wait…"
+                                        uploadState == "pending" -> "Check upload status"
+                                        else -> "Contribute for training"
+                                    },
+                                    {
+                                        if (uploadState == "pending") onCheckUpload()
+                                        else if (verified) confirmContribution = true
+                                        else onUpload()
+                                    },
                                     enabled = !uploading,
                                 )
                             }
-                            OutlinedButton(
+                            TextButton(
                                 onClick = { confirmDiscard = true },
                                 enabled = !uploading,
                                 modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
@@ -193,28 +222,17 @@ internal fun BudgieApp(
             }
         }
         if (confirmContribution) {
-            val trimmedCode = code.trim()
             AlertDialog(
                 onDismissRequest = { confirmContribution = false },
                 title = { Text("Share this video for training?") },
                 text = {
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text("BudgieAI will receive the full video and microphone audio. The team may review, trim, and use it to train the model. Only share footage you have permission to contribute.")
-                        OutlinedTextField(
-                            value = code,
-                            onValueChange = { code = it },
-                            label = { Text("Contribution code") },
-                            singleLine = true,
-                            visualTransformation = PasswordVisualTransformation(),
-                        )
-                    }
+                    Text("BudgieAI will receive the full video and audio for review. Only clips with a bird visible or audible are kept for training. Share footage you have permission to contribute.")
                 },
                 confirmButton = {
                     TextButton(
-                        enabled = Regex("[A-Za-z0-9_-]{24,128}").matches(trimmedCode),
                         onClick = {
                             confirmContribution = false
-                            onUpload(trimmedCode)
+                            onUpload()
                         },
                     ) { Text("Share video") }
                 },
@@ -226,7 +244,7 @@ internal fun BudgieApp(
                 onDismissRequest = { confirmDiscard = false },
                 title = { Text("Discard this recording?") },
                 text = {
-                    Text(if (uploaded) "This will delete the copy on this device. BudgieAI keeps the shared copy."
+                    Text(if (uploadState != null) "This deletes the copy on this device. It does not withdraw the upload."
                     else "This will delete the video from this device.")
                 },
                 confirmButton = {
@@ -242,12 +260,12 @@ internal fun BudgieApp(
 }
 
 @Composable
-private fun PrimaryAction(label: String, action: () -> Unit, enabled: Boolean = true, stopping: Boolean = false) {
+internal fun PrimaryAction(label: String, action: () -> Unit, enabled: Boolean = true, stopping: Boolean = false) {
     Button(
         onClick = action,
         modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
         enabled = enabled,
-        colors = if (stopping) ButtonDefaults.buttonColors(containerColor = RecordingRed, contentColor = Color(0xFF461911))
+        colors = if (stopping) ButtonDefaults.buttonColors(containerColor = RecordingRed, contentColor = Color.White)
         else ButtonDefaults.buttonColors(),
     ) { Text(label) }
 }

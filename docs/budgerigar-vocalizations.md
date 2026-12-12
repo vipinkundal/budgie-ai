@@ -140,3 +140,17 @@ Eight clips were archived. Four already carried an empty label (`clip-032`, `cli
 The graph compares a roughly 0.3-second excerpt from each clip. Its full-clip spectrogram marks the excerpt on the original timeline. The zoom shows how energy changes in that excerpt. The full clip can contain other sounds. Color shows relative energy within each view, and sound outside 1–8 kHz can still be heard in playback.
 
 In `clip-043`, the highlight begins around 1.71 seconds and runs to the clip end at 2.00 seconds. The visible vertical shapes show two bursts with energy spread across several frequencies. The old label interpreted a change in the strongest band as a pitch rise. The graph now groups this clip under **Broadband or overlapping sound**. For automatic contour labels, the strongest band and its two neighbors must account for at least 30% of the plotted energy in both parts of the window used for the contour estimate. The cutoff is a screening rule. A narrow track still needs review if notes overlap or the apparent pitch jumps between separate notes.
+
+### Audit of other rising contours
+
+I reviewed higher-resolution spectrograms of all 46 clips in **Other rising contours** and searched their full two-second windows for an upward trace outside the original highlight. I retained a clip when a connected ridge visibly climbed in frequency. A clear rising section could occur within a longer note that later leveled off or fell.
+
+| Reviewed placement | Clips |
+| --- | ---: |
+| Other rising contours | 30 |
+| Broadband or overlapping sound | 7 |
+| Variable contour | 5 |
+| Outside band or unclear | 3 |
+| Other steady bands | 1 |
+
+For example, `clip-1056` has a clear continuous rise into a flatter band. In `clip-0620`, a lower note climbs later in the clip beneath a louder steady tone, so the graph now highlights that later note. In `clip-045`, the strongest band switches between overlapping notes, so it now appears with broadband or overlapping sounds. The [clip-by-clip review](../configs/rising-contour-review.csv) records the selected times, destinations, and reasons. Local review sheets are in `data/analysis/rising-contour-audit`.

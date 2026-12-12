@@ -10,7 +10,8 @@ from filelock import Timeout
 from soundfile import LibsndfileError
 
 from .audit import AuditSettings, Recording
-from .contributions import DEFAULT_INBOX, serve_uploads
+from .accounts import Accounts
+from .contributions import DEFAULT_INBOX, ReviewQueue, serve_uploads
 from .preprocessing.contributed import prepare_contribution_review
 from .preprocessing.detect import detect_file
 from .preprocessing.sample import sample_batch
@@ -53,6 +54,14 @@ def main(argv: list[str] | None = None) -> int:
     serve.add_argument("--inbox", type=Path, default=DEFAULT_INBOX)
     serve.add_argument("--port", type=int, default=8765, help="Internal HTTP port")
     serve.add_argument("--bind", default="127.0.0.1", help="Internal listener address (defaults to loopback)")
+    serve.add_argument("--pending", type=Path, help="Private temporary review directory")
+    serve.add_argument("--apk", type=Path, help="APK to offer at /download/budgie-ai.apk")
+    serve.add_argument("--trust-proxy", action="store_true", help="Trust the client IP header set by the private proxy")
+    decision = commands.add_parser("decide-contribution", help="Approve or reject a pending clip after watching it")
+    decision.add_argument("--inbox", type=Path, default=DEFAULT_INBOX)
+    decision.add_argument("--pending", type=Path)
+    decision.add_argument("--id", required=True)
+    decision.add_argument("decision", choices=["approve", "reject"])
     review = commands.add_parser("review-contributions", help="Trim selected Android contributions for review")
     review.add_argument("--inbox", type=Path, default=DEFAULT_INBOX)
     review.add_argument("--selections", required=True, type=Path, help="CSV of contribution IDs and time ranges")
@@ -61,7 +70,13 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         if args.command == "serve-uploads":
-            serve_uploads(args.inbox, args.port, args.bind)
+            serve_uploads(args.inbox, args.port, args.bind, args.pending, args.apk, args.trust_proxy)
+            return 0
+        if args.command == "decide-contribution":
+            accounts = Accounts(args.inbox / "accounts.sqlite", None)
+            queue = ReviewQueue(args.inbox, args.pending or args.inbox / ".pending", accounts)
+            queue.decide(args.id, args.decision == "approve")
+            print(f"Review recorded for {args.id}")
             return 0
         if args.command == "review-contributions":
             count, duplicates = prepare_contribution_review(args.inbox, args.selections, args.output)

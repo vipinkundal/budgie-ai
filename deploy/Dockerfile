@@ -12,4 +12,4 @@ COPY src ./src
 RUN pip install --no-cache-dir .
 
 USER 10001:10001
-CMD ["budgie-ai", "serve-uploads", "--bind", "0.0.0.0", "--inbox", "/inbox"]
+CMD ["budgie-ai", "serve-uploads", "--bind", "0.0.0.0", "--inbox", "/inbox", "--pending", "/quarantine", "--apk", "/downloads/budgie-ai.apk", "--trust-proxy"]
