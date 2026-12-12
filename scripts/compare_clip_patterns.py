@@ -229,7 +229,12 @@ def main():
     with (ROOT / "configs" / "downward-sweep-review.csv").open(encoding="utf-8", newline="") as handle:
         sweep_reviews = {(row["batch"], row["clip_id"]): row for row in csv.DictReader(handle)}
     pattern_reviews = {}
-    for filename in ("unclear-pattern-review.csv", "rising-contour-review.csv"):
+    for filename in (
+        "unclear-pattern-review.csv",
+        "rising-contour-review.csv",
+        "falling-contour-review.csv",
+        "unclear-pattern-follow-up.csv",
+    ):
         with (ROOT / "configs" / filename).open(encoding="utf-8", newline="") as handle:
             pattern_reviews.update({(row["batch"], row["clip_id"]): row for row in csv.DictReader(handle)})
     clips, inventory = collect_clips(pattern_reviews)

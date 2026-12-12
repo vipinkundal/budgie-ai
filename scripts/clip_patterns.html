@@ -89,8 +89,8 @@
     <p>A seed-like sweep falls by at least 0.30 kHz just after peak, starts near 3–4 kHz, ends at about 3.2 kHz or lower, and reaches 0.62 similarity to either clip-027 or clip-037 over the central window. Other clear 2–4.5 kHz contours are grouped by early-to-late direction or by whether their frequency stays in a narrow band. A seed score uses a shorter window than the match panel score.</p>
     <p>The three named acoustic subgroups use two reviewed reference clips from different recordings. A clip must share their contour family and score at least 0.62 against both references over −40 to +85 ms. Their counts come out of the broader contour groups. The video review of these examples checks for observable actions separately.</p>
     <p>The downward-sweep audit checked the peak and surrounding audio in each candidate for a connected descending trace. Different shapes and ambiguous clips appear outside the sweep group. A sweep review checks acoustic shape, while a reviewed budgie label is the existing annotation for the whole clip.</p>
-    <p>The unclear-group audit searched the full clips for recognizable shapes. For a verified match, the spectrogram opens at the reviewed sound, even if another sound in the clip is louder.</p>
-    <p>The rising-contour audit kept clips with a connected upward trace. When a different sound shape was clearer, the graph shows the reviewed group and the reason for the change.</p>
+    <p>The unclear-group audits searched the full clips for recognizable shapes. The follow-up also used the wider plotted frequency range to check tones outside the automatic 2–4.5 kHz contour band. For a verified match, the spectrogram opens at the reviewed sound, even if another sound in the clip is louder.</p>
+    <p>The rising- and falling-contour audits kept clips with a connected trace in the corresponding direction. When a different sound shape was clearer, the graph shows the reviewed group and the reason for the change.</p>
     </details>
   </section>
   <template id="panel">
@@ -211,9 +211,9 @@
       let reviewSummary = `${reviewedCount} reviewed budgie labels`;
       if (selectedPattern === 'seed-sweep') {
         reviewSummary = `${sweepMatches} matched in spectrogram review`;
-      } else if (selectedPattern === 'rising') {
-        const risingMatches = members.filter(({clip}) => clip.pattern_review?.pattern === 'rising').length;
-        reviewSummary = `${risingMatches} matched in spectrogram review`;
+      } else if (['rising', 'falling'].includes(selectedPattern)) {
+        const contourMatches = members.filter(({clip}) => clip.pattern_review?.pattern === selectedPattern).length;
+        reviewSummary = `${contourMatches} matched in spectrogram review`;
       }
       patternSummary.textContent = `${members.length} clips across ${sourceCount} recordings · ${reviewSummary}`;
     }

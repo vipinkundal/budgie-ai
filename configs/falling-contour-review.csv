@@ -1,0 +1,44 @@
+batch,clip_id,pattern,center_seconds,reason
+review-batch-01,clip-026,falling,0.962834,The upper ridge bends down in a continuous stroke near the highlight.
+sample-review-04-1000,clip-0113,falling,0.579000,An earlier connected stroke drops from about 4.1 to 3.2 kHz.
+sample-review-04-1000,clip-0116,falling,0.779000,The bright lower ridge falls through about 3 kHz before turning upward.
+sample-review-04-1000,clip-0146,falling,0.663515,A strong connected ridge drops from about 4.0 to 3.4 kHz.
+sample-review-04-1000,clip-0157,falling,0.978000,The first of the nearby pulses has a steep connected stroke into the lower band.
+sample-review-04-1000,clip-0158,falling,0.979000,A narrow continuous stroke bends downward toward 2.6 kHz.
+sample-review-04-1000,clip-0215,falling,0.558753,The bright ridge descends just after the highlight and ends near 2.5 kHz.
+sample-review-04-1000,clip-0342,rising,1.502000,The lower ridge climbs through about 3 kHz into the stronger upper part of the note.
+sample-review-04-1000,clip-0370,falling,1.002000,A later upper ridge turns down from about 4.65 to 4.1 kHz.
+sample-review-04-1000,clip-0392,falling,1.461701,A single connected ridge drops from about 4.0 to 3.1 kHz.
+sample-review-04-1000,clip-0429,falling,1.955578,The upper ridge curves down into a lower tail before the clip ends.
+sample-review-04-1000,clip-0436,broadband,0.324286,The strongest region spreads across several bands without one traceable descending ridge.
+sample-review-04-1000,clip-0442,falling,0.917000,The upper ridge slopes down before the separate lower band grows stronger.
+sample-review-04-1000,clip-0475,variable,1.931000,The clearer late note rises and levels off. The faint lower tail is separated from it.
+sample-review-04-1000,clip-0485,broadband,0.468957,Several diffuse bands overlap and the strongest frequency shifts between them.
+sample-review-04-1000,clip-0491,falling,0.063000,A connected stroke drops from about 3.4 to 2.45 kHz near the start.
+sample-review-04-1000,clip-0504,broadband,0.728367,Energy spreads across overlapping bands around both candidate windows.
+sample-review-04-1000,clip-0522,falling,1.256000,A narrow upper ridge slopes down from about 4.57 to 4.26 kHz.
+sample-review-04-1000,clip-0525,falling,1.600000,A connected lower stroke slopes down beneath the separate upper notes.
+sample-review-04-1000,clip-0561,falling,0.785000,An earlier note has a connected descending section toward 3.1 kHz.
+sample-review-04-1000,clip-0570,falling,0.229501,A distinct upper stroke falls near the highlight and a similar stroke occurs later.
+sample-review-04-1000,clip-0590,falling,0.702000,An earlier narrow ridge drops from about 3.34 to 2.69 kHz.
+sample-review-04-1000,clip-0605,steady,1.480000,The upper band stays level near 3.8 kHz while a separate lower band changes in strength.
+sample-review-04-1000,clip-0612,steady,0.930000,The dominant upper band stays near 3.8 kHz alongside a lower parallel band.
+sample-review-04-1000,clip-0641,falling,0.972812,The strongest ridge follows a continuous downward run around the highlight.
+sample-review-04-1000,clip-0653,falling,0.144694,The clear early ridge makes a continuous drop into the lower band.
+sample-review-04-1000,clip-0656,falling,1.018000,A distinct narrow stroke drops steeply through 3 kHz between nearby notes.
+sample-review-04-1000,clip-0671,falling,0.738345,The upper ridge curves down continuously around the highlight.
+sample-review-04-1000,clip-0706,falling,0.942000,The upper stroke falls into a flatter tail above the lower notes.
+sample-review-04-1000,clip-0739,falling,0.783000,The connected ridge descends and then levels off after the original highlight.
+sample-review-04-1000,clip-0761,broadband,0.369184,The apparent drop is a brief shift within broad overlapping energy.
+sample-review-04-1000,clip-0790,falling,1.945601,The lower bright ridge slopes down before turning back up near the clip end.
+sample-review-04-1000,clip-0794,broadband,1.142426,Upper and lower bands overlap and the apparent decline follows changing dominance.
+sample-review-04-1000,clip-0812,falling,1.187324,A clear ridge bends down smoothly through the highlight.
+sample-review-03,clip-084,falling,1.042653,A narrow ridge descends into a short level tail.
+sample-review-04-1000,clip-0872,falling,0.863061,A clear curved ridge slopes down through the highlight.
+sample-review-04-1000,clip-0916,variable,0.404104,The nearby short strokes change direction and the lower ridge rises after the highlight.
+sample-review-04-1000,clip-0933,broadband,0.598662,Diffuse vertical energy and several bands obscure a single traceable contour.
+sample-review-03,clip-096,variable,1.396000,A shallow dip sits among level and rising sections with competing contours.
+sample-review-04-1000,clip-1014,falling,0.351000,A distinct earlier lower ridge bends sharply down before the later steady tone.
+sample-review-04-1000,clip-1038,rising,1.813000,The earlier dominant ridge climbs from about 2.0 to 2.8 kHz.
+sample-review-04-1000,clip-1076,falling,1.758000,The descending side of a clear arch drops from about 3.0 to 2.1 kHz.
+sample-review-04-1000,clip-1091,falling,0.039932,The bright early stroke falls from about 3.5 to 2.8 kHz inside the clip.

@@ -1,0 +1,126 @@
+batch,clip_id,pattern,center_seconds,reason
+review-batch-01,clip-001,rising,0.570215,A connected trace rises from about 2.97 to 3.32 kHz.
+review-batch-01,clip-002,falling,0.121236,A connected trace falls from about 3.68 to 3.01 kHz.
+review-batch-01,clip-004,falling,0.199059,A connected trace falls from about 3.53 to 3.10 kHz.
+review-batch-01,clip-010,steady,1.032664,A narrow trace stays near 2.89 kHz around the highlighted sound.
+review-batch-01,clip-012,steady,0.389127,A narrow trace stays near 4.89 kHz around the highlighted sound.
+review-batch-01,clip-019,rising,0.574705,A connected trace rises from about 2.82 to 3.27 kHz.
+review-batch-01,clip-022,rising,0.534297,A connected trace rises from about 3.27 to 3.57 kHz.
+review-batch-01,clip-024,falling,1.617834,A connected trace falls from about 3.55 to 3.01 kHz.
+review-batch-01,clip-047,rising,1.737562,A connected trace rises from about 2.73 to 3.14 kHz.
+sample-review-03,clip-078,steady,1.108991,A narrow trace stays near 1.51 kHz around the highlighted sound.
+sample-review-03,clip-083,steady,0.969807,A narrow trace stays near 2.28 kHz around the highlighted sound.
+sample-review-03,clip-093,rising,1.863277,A connected trace rises from about 2.15 to 2.48 kHz.
+sample-review-03,clip-095,falling,0.425045,A connected trace falls from about 3.04 to 2.65 kHz.
+sample-review-04-1000,clip-0108,broadband,1.571451,Repeated bursts spread across a wide frequency range with no continuous narrow ridge.
+sample-review-04-1000,clip-0114,steady,1.746542,A narrow trace stays near 4.92 kHz around the highlighted sound.
+sample-review-04-1000,clip-0125,broadband,1.371905,The highlighted pulse is broad across frequency and repeats through the clip.
+sample-review-04-1000,clip-0128,steady,1.251168,A narrow trace stays near 3.85 kHz around the highlighted sound.
+sample-review-04-1000,clip-0130,falling,1.197290,A connected trace falls from about 3.68 to 3.19 kHz.
+sample-review-04-1000,clip-0132,falling,1.098515,A connected trace falls from about 3.96 to 3.36 kHz.
+sample-review-04-1000,clip-0134,steady,0.146678,A narrow trace stays near 3.81 kHz around the highlighted sound.
+sample-review-04-1000,clip-0138,steady,1.673209,A narrow trace stays near 3.66 kHz around the highlighted sound.
+sample-review-04-1000,clip-0139,steady,0.508855,A narrow trace stays near 3.68 kHz around the highlighted sound.
+sample-review-04-1000,clip-0144,steady,0.954841,A narrow trace stays near 3.57 kHz around the highlighted sound.
+sample-review-04-1000,clip-0151,broadband,1.177347,The clip contains a train of broad pulses visible across several frequency bands.
+sample-review-04-1000,clip-0153,steady,0.070351,A narrow trace stays near 3.55 kHz around the highlighted sound.
+sample-review-04-1000,clip-0175,steady,0.028447,A narrow trace stays near 2.91 kHz around the highlighted sound.
+sample-review-04-1000,clip-0179,steady,1.088039,A narrow trace stays near 5.06 kHz around the highlighted sound.
+sample-review-04-1000,clip-0185,steady,1.266134,A narrow trace stays near 5.28 kHz around the highlighted sound.
+sample-review-04-1000,clip-0187,steady,1.682188,A narrow trace stays near 3.06 kHz around the highlighted sound.
+sample-review-04-1000,clip-0188,steady,1.023685,A narrow trace stays near 3.23 kHz around the highlighted sound.
+sample-review-04-1000,clip-0190,falling,0.380147,A connected trace falls from about 1.79 to 1.29 kHz.
+sample-review-04-1000,clip-0202,rising,1.299059,A connected trace rises from about 2.63 to 3.06 kHz.
+sample-review-04-1000,clip-0206,steady,0.960828,A narrow trace stays near 3.92 kHz around the highlighted sound.
+sample-review-04-1000,clip-0207,steady,1.786950,A narrow trace stays near 3.88 kHz around the highlighted sound.
+sample-review-04-1000,clip-0214,rising,1.779467,A connected trace rises from about 2.91 to 3.25 kHz.
+sample-review-04-1000,clip-0217,steady,0.670488,A narrow trace stays near 2.86 kHz around the highlighted sound.
+sample-review-04-1000,clip-0244,falling,0.830624,A connected trace falls from about 3.51 to 2.73 kHz.
+sample-review-04-1000,clip-0321,steady,1.483141,A narrow trace stays near 2.84 kHz around the highlighted sound.
+sample-review-04-1000,clip-0322,steady,0.534297,A narrow trace stays near 2.93 kHz around the highlighted sound.
+sample-review-04-1000,clip-0337,steady,0.327766,A narrow trace stays near 5.88 kHz around the highlighted sound.
+sample-review-04-1000,clip-0344,rising,0.086814,A connected trace rises from about 2.52 to 3.01 kHz.
+sample-review-04-1000,clip-0351,steady,1.782460,A narrow trace stays near 6.55 kHz around the highlighted sound.
+sample-review-04-1000,clip-0352,steady,0.692937,A narrow trace stays near 2.73 kHz around the highlighted sound.
+sample-review-04-1000,clip-0365,steady,0.082324,A narrow trace stays near 3.21 kHz around the highlighted sound.
+sample-review-04-1000,clip-0376,steady,0.722868,A narrow trace stays near 2.09 kHz around the highlighted sound.
+sample-review-04-1000,clip-0380,steady,1.441236,A narrow trace stays near 3.06 kHz around the highlighted sound.
+sample-review-04-1000,clip-0397,steady,1.028175,A narrow trace stays near 2.30 kHz around the highlighted sound.
+sample-review-04-1000,clip-0400,steady,1.888719,A narrow trace stays near 6.74 kHz around the highlighted sound.
+sample-review-04-1000,clip-0409,steady,1.255658,A narrow trace stays near 2.76 kHz around the highlighted sound.
+sample-review-04-1000,clip-0412,falling,0.725862,A connected trace falls from about 2.93 to 2.39 kHz.
+sample-review-04-1000,clip-0438,falling,0.264909,A connected trace falls from about 3.38 to 3.08 kHz.
+sample-review-04-1000,clip-0444,steady,1.013209,A narrow trace stays near 1.59 kHz around the highlighted sound.
+sample-review-04-1000,clip-0457,rising,1.017698,A connected trace rises from about 2.86 to 3.23 kHz.
+sample-review-04-1000,clip-0458,steady,0.281372,A narrow trace stays near 3.79 kHz around the highlighted sound.
+sample-review-04-1000,clip-0459,falling,1.138923,A connected trace falls from about 2.80 to 2.48 kHz.
+sample-review-04-1000,clip-0461,steady,1.706134,A narrow trace stays near 2.82 kHz around the highlighted sound.
+sample-review-04-1000,clip-0462,rising,1.031168,A connected trace rises from about 2.76 to 3.14 kHz.
+sample-review-04-1000,clip-0464,broadband,0.778254,Brief vertical strikes span multiple frequency bands.
+sample-review-04-1000,clip-0465,rising,1.721100,A connected trace rises from about 2.65 to 3.23 kHz.
+sample-review-04-1000,clip-0468,rising,0.116746,A connected trace rises from about 2.67 to 3.14 kHz.
+sample-review-04-1000,clip-0472,steady,0.504365,A narrow trace stays near 4.16 kHz around the highlighted sound.
+sample-review-04-1000,clip-0477,steady,1.963549,A narrow trace stays near 2.67 kHz around the highlighted sound.
+sample-review-04-1000,clip-0487,steady,1.011712,A narrow trace stays near 3.45 kHz around the highlighted sound.
+sample-review-04-1000,clip-0490,rising,0.052392,A connected trace rises from about 2.91 to 3.23 kHz.
+sample-review-04-1000,clip-0496,steady,1.577426,A narrow trace stays near 3.73 kHz around the highlighted sound.
+sample-review-04-1000,clip-0499,rising,0.020964,A connected trace rises from about 3.10 to 3.42 kHz.
+sample-review-04-1000,clip-0511,steady,0.877018,A narrow trace stays near 4.65 kHz around the highlighted sound.
+sample-review-04-1000,clip-0513,rising,0.127222,A connected trace rises from about 2.76 to 3.06 kHz.
+sample-review-04-1000,clip-0519,falling,1.522052,A connected trace falls from about 3.60 to 3.06 kHz.
+sample-review-04-1000,clip-0523,rising,0.842596,A connected trace rises from about 2.73 to 3.32 kHz.
+sample-review-04-1000,clip-0534,steady,1.005726,A narrow trace stays near 4.76 kHz around the highlighted sound.
+sample-review-04-1000,clip-0537,rising,0.549263,A connected trace rises from about 2.84 to 3.32 kHz.
+sample-review-04-1000,clip-0539,steady,0.284365,A narrow trace stays near 5.25 kHz around the highlighted sound.
+sample-review-04-1000,clip-0542,rising,1.388855,A connected trace rises from about 4.22 to 4.65 kHz.
+sample-review-04-1000,clip-0543,steady,1.739059,A narrow trace stays near 2.54 kHz around the highlighted sound.
+sample-review-04-1000,clip-0549,falling,0.363685,A connected trace falls from about 2.69 to 2.35 kHz.
+sample-review-04-1000,clip-0559,rising,0.924909,A connected trace rises from about 3.27 to 3.57 kHz.
+sample-review-04-1000,clip-0560,falling,0.188583,A connected trace falls from about 3.51 to 2.89 kHz.
+sample-review-04-1000,clip-0574,rising,0.948855,A connected trace rises from about 2.76 to 3.36 kHz.
+sample-review-04-1000,clip-0595,steady,0.981780,A narrow trace stays near 3.62 kHz around the highlighted sound.
+sample-review-04-1000,clip-0621,steady,0.025454,A narrow trace stays near 3.68 kHz around the highlighted sound.
+sample-review-04-1000,clip-0686,broadband,1.421791,Repeated short strikes spread vertically across the lower and middle bands.
+sample-review-04-1000,clip-0691,rising,0.719875,A connected trace rises from about 2.73 to 3.21 kHz.
+sample-review-04-1000,clip-0694,falling,1.933617,A connected trace falls from about 2.67 to 2.15 kHz.
+sample-review-04-1000,clip-0700,steady,0.149671,A narrow trace stays near 2.95 kHz around the highlighted sound.
+sample-review-04-1000,clip-0707,steady,0.847086,A narrow trace stays near 3.25 kHz around the highlighted sound.
+sample-review-04-1000,clip-0711,steady,1.936610,A narrow trace stays near 2.75 kHz around the highlighted sound.
+sample-review-04-1000,clip-0725,steady,0.049399,A narrow trace stays near 3.17 kHz around the highlighted sound.
+sample-review-04-1000,clip-0756,steady,0.996746,A narrow trace stays near 2.35 kHz around the highlighted sound.
+sample-review-04-1000,clip-0769,steady,0.962324,A narrow trace stays near 3.37 kHz around the highlighted sound.
+sample-review-04-1000,clip-0771,rising,0.847086,A connected trace rises from about 2.93 to 3.23 kHz.
+sample-review-04-1000,clip-0783,rising,1.501100,A connected trace rises from about 3.12 to 3.55 kHz.
+sample-review-04-1000,clip-0797,steady,1.185317,A narrow trace stays near 3.92 kHz around the highlighted sound.
+sample-review-04-1000,clip-0803,rising,1.071576,A connected trace rises from about 1.29 to 1.74 kHz.
+sample-review-04-1000,clip-0804,steady,0.594161,A narrow trace stays near 2.30 kHz around the highlighted sound.
+sample-review-04-1000,clip-0809,falling,0.109263,A connected trace falls from about 3.53 to 3.10 kHz.
+sample-review-04-1000,clip-0817,steady,1.846814,A narrow trace stays near 3.51 kHz around the highlighted sound.
+sample-review-04-1000,clip-0849,falling,0.592664,A connected trace falls from about 3.27 to 2.71 kHz.
+sample-review-04-1000,clip-0853,steady,1.540011,A narrow trace stays near 2.54 kHz around the highlighted sound.
+sample-review-04-1000,clip-0858,rising,1.751032,A connected trace rises from about 2.65 to 2.95 kHz.
+sample-review-04-1000,clip-0878,rising,0.447494,A connected trace rises from about 1.87 to 2.41 kHz.
+sample-review-04-1000,clip-0892,steady,0.091304,A narrow trace stays near 2.86 kHz around the highlighted sound.
+sample-review-04-1000,clip-0915,broadband,1.466689,The final loud pulses spread across most of the plotted frequency range.
+sample-review-04-1000,clip-0922,rising,0.793209,A connected trace rises from about 3.66 to 4.54 kHz.
+sample-review-04-1000,clip-0936,falling,1.959059,A connected trace falls from about 1.74 to 1.34 kHz.
+sample-review-04-1000,clip-0938,rising,0.426542,A connected trace rises from about 2.61 to 3.04 kHz.
+sample-review-04-1000,clip-0942,rising,1.540011,A connected trace rises from about 2.58 to 2.95 kHz.
+sample-review-04-1000,clip-0947,rising,1.643277,A connected trace rises from about 2.76 to 3.29 kHz.
+sample-review-04-1000,clip-0965,steady,1.011712,A narrow trace stays near 3.94 kHz around the highlighted sound.
+sample-review-04-1000,clip-0969,falling,0.163141,A connected trace falls from about 2.82 to 2.17 kHz.
+sample-review-04-1000,clip-0982,broadband,1.736077,The short loud bursts cover several bands at once.
+sample-review-04-1000,clip-0993,rising,1.595385,A connected trace rises from about 2.17 to 2.48 kHz.
+sample-review-04-1000,clip-0999,rising,1.016202,A connected trace rises from about 1.59 to 2.33 kHz.
+sample-review-04-1000,clip-1002,rising,1.830351,A connected trace rises from about 2.65 to 3.17 kHz.
+sample-review-04-1000,clip-1006,variable,1.724093,The note dips and then climbs into a short level section near 3.2 kHz.
+sample-review-04-1000,clip-1015,falling,1.768991,A connected trace falls from about 3.04 to 2.73 kHz.
+sample-review-04-1000,clip-1027,steady,0.794705,A narrow trace stays near 2.43 kHz around the highlighted sound.
+sample-review-04-1000,clip-1030,steady,0.546270,A narrow trace stays near 2.33 kHz around the highlighted sound.
+sample-review-04-1000,clip-1031,steady,1.776474,A narrow trace stays near 2.56 kHz around the highlighted sound.
+sample-review-04-1000,clip-1032,steady,0.754297,A narrow trace stays near 3.57 kHz around the highlighted sound.
+sample-review-04-1000,clip-1063,falling,0.541780,A connected trace falls from about 2.43 to 1.96 kHz.
+sample-review-04-1000,clip-1064,falling,0.351712,A connected trace falls from about 3.64 to 3.29 kHz.
+sample-review-04-1000,clip-1082,steady,1.355930,A narrow trace stays near 2.82 kHz around the highlighted sound.
+sample-review-04-1000,clip-1086,steady,1.882732,A narrow trace stays near 3.14 kHz around the highlighted sound.
+sample-review-04-1000,clip-1095,falling,1.945590,A connected trace falls from about 3.66 to 3.36 kHz.

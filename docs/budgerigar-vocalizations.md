@@ -154,3 +154,25 @@ I reviewed higher-resolution spectrograms of all 46 clips in **Other rising cont
 | Other steady bands | 1 |
 
 For example, `clip-1056` has a clear continuous rise into a flatter band. In `clip-0620`, a lower note climbs later in the clip beneath a louder steady tone, so the graph now highlights that later note. In `clip-045`, the strongest band switches between overlapping notes, so it now appears with broadband or overlapping sounds. The [clip-by-clip review](../configs/rising-contour-review.csv) records the selected times, destinations, and reasons. Local review sheets are in `data/analysis/rising-contour-audit`.
+
+On a second pass, I reviewed the current highlights and full clips for all 30 retained clips. I kept 27 and moved `clip-0868` to **Outside band or unclear**, `clip-0948` to **Broadband or overlapping sound**, and `clip-1004` to **Variable contour**. I moved the highlights for `clip-0752` and `clip-0885` onto clearer rising strokes. The [review records](../configs/rising-contour-review.csv) reflect the second pass. Its local spectrograms are in `data/analysis/rising-contour-audit/second-pass`.
+
+### Audit of other falling contours
+
+I reviewed the highlighted sound and searched the full WAV for a clearer event in each of the 43 clips. I kept 30 clips with a continuous downward trace and shifted 16 of those highlights to show the falling stroke more clearly. I moved six clips to **Broadband or overlapping sound**, three to **Variable contour**, two to **Other rising contours**, and two to **Other steady bands**.
+
+In `clip-0590`, a narrow ridge falls from about 3.34 to 2.69 kHz earlier in the clip. In `clip-0605`, the upper ridge stays near 3.8 kHz as a separate lower band changes in strength. The [clip-by-clip review](../configs/falling-contour-review.csv) records each destination, highlight time, and reason. Local spectrograms are in `data/analysis/other-falling-contour-audit`.
+
+### Follow-up audit of outside-band or unclear clips
+
+I screened all 410 clips in this group using a wider frequency range (about 1.05–7.9 kHz) and checked each proposed highlight or, where the scan found no narrow trace, the full-clip spectrogram. I moved 125 clips with visible shapes into the existing groups. The other 285 remain **Outside band or unclear**. No clip met the earlier effective-silence threshold.
+
+| Destination | Clips moved |
+| --- | ---: |
+| Other steady bands | 61 |
+| Other rising contours | 33 |
+| Other falling contours | 23 |
+| Broadband or overlapping sound | 7 |
+| Variable contour | 1 |
+
+For example, `clip-0400` has a steady ridge near 6.74 kHz above the automatic contour band, while a connected ridge in `clip-0244` falls from about 3.51 to 2.73 kHz. The broad shape assignments describe the highlighted sound and do not identify a caller. The [follow-up decisions](../configs/unclear-pattern-follow-up.csv) record the new group, time, and reason for each move. The scan and review sheets are in `data/analysis/unclear-audit/second-pass`.
